@@ -268,6 +268,14 @@ describe('Profilo utente', () => {
     await assertFails(setDoc(doc(bob, 'users/bob'), { displayName: 'Bob', salonId: 42, updatedAt: serverTimestamp() }));
   });
 
+  test('il salone nel profilo non può contenere un percorso', async () => {
+    await seedSalon(env, { salonId: 'salonB', owner: 'bob', staff: null, client: null });
+    const bob = verified(env, 'bob').firestore();
+    await assertSucceeds(setDoc(doc(bob, 'users/bob'), { displayName: 'Bob', salonId: 'salonB', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(bob, 'users/bob'), { displayName: 'Bob', salonId: 'salonB/members/bob/../..', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(bob, 'users/bob'), { displayName: 'Bob', salonId: '', updatedAt: serverTimestamp() }));
+  });
+
   test('il titolare cambia il modo di lavorare, con valori ammessi', async () => {
     await seedSalon(env);
     const alice = verified(env, 'alice').firestore();

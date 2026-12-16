@@ -123,7 +123,8 @@ service cloud.firestore {
         && text(data().displayName, 1, 60)
         && data().updatedAt == request.time
         && (!('salonId' in data())
-            || (text(data().salonId, 1, 64)
+            || (data().salonId is string
+                && data().salonId.matches('^[A-Za-z0-9_-]{1,64}$')
                 && existsAfter(/databases/$(database)/documents/salons/$(data().salonId)/members/$(uid()))));
       allow delete: if false; // cancellazione account tramite funzione server
     }
