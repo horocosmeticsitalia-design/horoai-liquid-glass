@@ -14,8 +14,9 @@ Tratta dati personali di clienti terzi (nomi, telefoni, foto, note sulla cute). 
 | --- | --- |
 | App | Swift 6, SwiftUI, iOS 26 come minimo, Liquid Glass di sistema (`glassEffect`) |
 | Architettura app | MVVM leggera con `@Observable`, Swift Concurrency (`async/await`), nessun singleton globale mutabile |
+| Progetto Firebase | Sviluppo: `horo-ai-v2` (nome "Horo AI dev"). Produzione: da creare prima di TestFlight |
 | Backend | Firebase: Authentication, Cloud Firestore, Cloud Storage, Cloud Functions (TypeScript), App Check |
-| Regione dati | Unione Europea (`europe-west8` Milano o `eur3` multi-regione). Mai fuori UE |
+| Regione dati | Unione Europea: `europe-west1` (Belgio) per Firestore, Storage e Functions. Mai fuori UE |
 | AI | Solo tramite Cloud Function. L'app non chiama mai un fornitore AI direttamente |
 | Design | Design system "Horo AI": colori, caratteri, misure in `docs/design/` |
 

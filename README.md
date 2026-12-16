@@ -12,6 +12,7 @@ Costruita in Swift e SwiftUI con il Liquid Glass di iOS 26, su Firebase con i da
 | [docs/02-sicurezza.md](docs/02-sicurezza.md) | La checklist di sicurezza da rispettare prima di ogni rilascio |
 | [docs/03-dati-e-privacy.md](docs/03-dati-e-privacy.md) | Quali dati teniamo, perché, e come si cancellano (GDPR) |
 | [docs/04-come-si-lavora.md](docs/04-come-si-lavora.md) | Rami, revisioni, uso di Claude e Codex |
+| [docs/05-pubblicare-le-regole.md](docs/05-pubblicare-le-regole.md) | Come pubblicare le regole di sicurezza dal Mac |
 | [AGENTS.md](AGENTS.md) | Le regole che ogni persona e ogni assistente AI deve seguire |
 | [SECURITY.md](SECURITY.md) | Come segnalare un problema di sicurezza |
 

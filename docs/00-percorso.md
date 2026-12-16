@@ -3,16 +3,16 @@
 Ogni tappa si chiude solo quando tutte le sue caselle sono spuntate.
 Accanto a ogni passo c'è chi lo fa: **Tu** (il titolare del progetto), **Claude**, **Codex**.
 
-## Tappa 0 · Account e protezioni (Tu)
+## Tappa 0 · Account e protezioni (Tu) ✅
 
 Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra in uno di questi, entra in tutto.
 
-- [ ] **GitHub:** verifica in due passaggi attiva (Settings → Password and authentication → Two-factor authentication). Meglio con una passkey o un'app di autenticazione, non con gli SMS.
-- [ ] **Apple ID dello sviluppatore:** verifica in due passaggi attiva (di solito lo è già).
-- [ ] **Account Google che userai per Firebase:** verifica in due passaggi attiva (myaccount.google.com → Sicurezza). Usa un account dell'azienda, non quello personale.
-- [ ] **Mac:** FileVault attivo (Impostazioni di Sistema → Privacy e sicurezza → FileVault), macOS aggiornato, password di accesso.
-- [ ] **Xcode:** installato dall'App Store e aperto almeno una volta.
-- [ ] **Gestore di password** (Password di Apple va benissimo) per tutte le password del progetto.
+- [x] **GitHub:** verifica in due passaggi attiva (Settings → Password and authentication → Two-factor authentication). Meglio con una passkey o un'app di autenticazione, non con gli SMS.
+- [x] **Apple ID dello sviluppatore:** verifica in due passaggi attiva (di solito lo è già).
+- [x] **Account Google che userai per Firebase:** verifica in due passaggi attiva (myaccount.google.com → Sicurezza). Usa un account dell'azienda, non quello personale.
+- [x] **Mac:** FileVault attivo (Impostazioni di Sistema → Privacy e sicurezza → FileVault), macOS aggiornato, password di accesso.
+- [x] **Xcode:** installato dall'App Store e aperto almeno una volta.
+- [x] **Gestore di password** (Password di Apple va benissimo) per tutte le password del progetto.
 
 ## Tappa 1 · Archivio del codice e regole (Claude) ✅
 
@@ -24,10 +24,12 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 
 ## Tappa 2 · Firebase e database protetto
 
-- [ ] **Tu:** crei il progetto Firebase seguendo la guida che ti preparo, con i dati in Europa
-- [ ] **Claude:** modello dei dati e regole di sicurezza "ogni salone vede solo i suoi dati"
-- [ ] **Claude:** test automatici che provano a rubare dati da un altro salone e devono fallire
-- [ ] **Tu:** pubblichi le regole con un comando che ti scrivo
+- [x] **Tu:** progetto `horo-ai-v2` ("Horo AI dev") ripulito dalla vecchia app; Firestore e Storage in `europe-west1`
+- [x] **Tu:** vecchie funzioni pubbliche eliminate, vecchia chiave Anthropic revocata, nessuna chiave di service account
+- [x] **Claude:** modello dei dati e regole di sicurezza "ogni salone vede solo i suoi dati"
+- [x] **Claude:** 45 test automatici che provano ad attaccare le regole (girano a ogni modifica su GitHub)
+- [ ] **Tu:** pubblichi le regole con i comandi in `docs/05-pubblicare-le-regole.md`
+- [ ] **Tu:** il 6 gennaio 2027 scade il credito di prova: passa a un conto a pagamento prima di quella data
 
 ## Tappa 3 · Scheletro dell'app
 

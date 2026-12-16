@@ -1,0 +1,238 @@
+// Test delle regole Firestore: ogni blocco prova sia ciò che deve riuscire sia gli attacchi che devono fallire.
+import { after, before, beforeEach, describe, test } from 'node:test';
+import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import {
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc,
+} from 'firebase/firestore';
+import {
+  createEnv, createSalonBatch, seedSalon, validClient, validFormula, verified,
+} from './helpers.js';
+
+let env;
+
+before(async () => { env = await createEnv(); });
+after(async () => { await env.cleanup(); });
+beforeEach(async () => { await env.clearFirestore(); });
+
+describe('Accesso senza identità valida', () => {
+  test('chi non ha fatto l\'accesso non legge nulla', async () => {
+    await seedSalon(env);
+    const db = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(db, 'salons/salonA')));
+    await assertFails(getDoc(doc(db, 'salons/salonA/clients/c1')));
+  });
+
+  test('un utente con email non verificata non legge nemmeno il proprio salone', async () => {
+    await seedSalon(env);
+    const db = env.authenticatedContext('alice', { email_verified: false }).firestore();
+    await assertFails(getDoc(doc(db, 'salons/salonA/clients/c1')));
+  });
+
+  test('i percorsi non previsti sono vietati a tutti', async () => {
+    const db = verified(env, 'alice').firestore();
+    await assertFails(setDoc(doc(db, 'limitiUtente/alice'), { totale: 0 }));
+    await assertFails(getDoc(doc(db, 'limitiGlobali/oggi')));
+  });
+});
+
+describe('Creazione del salone', () => {
+  test('un utente crea il proprio salone diventandone titolare', async () => {
+    const db = verified(env, 'alice').firestore();
+    await assertSucceeds(createSalonBatch(db, 'nuovo', 'alice'));
+    await assertSucceeds(getDoc(doc(db, 'salons/nuovo')));
+  });
+
+  test('non si crea un salone senza l\'appartenenza da titolare', async () => {
+    const db = verified(env, 'alice').firestore();
+    await assertFails(setDoc(doc(db, 'salons/nuovo'), { name: 'Salone', ownerUid: 'alice', createdAt: serverTimestamp() }));
+  });
+
+  test('non si crea un salone intestato a qualcun altro', async () => {
+    const db = verified(env, 'bob').firestore();
+    await assertFails(createSalonBatch(db, 'nuovo', 'bob', { ownerUid: 'alice' }));
+  });
+
+  test('non si aggiungono campi non previsti al salone', async () => {
+    const db = verified(env, 'alice').firestore();
+    await assertFails(createSalonBatch(db, 'nuovo', 'alice', { piano: 'gratis-per-sempre' }));
+  });
+
+  test('non si falsifica la data di creazione', async () => {
+    const db = verified(env, 'alice').firestore();
+    await assertFails(createSalonBatch(db, 'nuovo', 'alice', { createdAt: Timestamp.fromDate(new Date('2020-01-01')) }));
+  });
+});
+
+describe('Isolamento tra saloni', () => {
+  test('il titolare e la colorista leggono le clienti del proprio salone', async () => {
+    await seedSalon(env);
+    await assertSucceeds(getDoc(doc(verified(env, 'alice').firestore(), 'salons/salonA/clients/c1')));
+    await assertSucceeds(getDocs(collection(verified(env, 'carla').firestore(), 'salons/salonA/clients')));
+  });
+
+  test('un utente di un altro salone non legge né elenca le clienti', async () => {
+    await seedSalon(env);
+    await seedSalon(env, { salonId: 'salonB', owner: 'bob', staff: null, client: null });
+    const db = verified(env, 'bob').firestore();
+    await assertFails(getDoc(doc(db, 'salons/salonA')));
+    await assertFails(getDoc(doc(db, 'salons/salonA/clients/c1')));
+    await assertFails(getDocs(collection(db, 'salons/salonA/clients')));
+    await assertFails(getDocs(collection(db, 'salons/salonA/members')));
+  });
+
+  test('un estraneo non scrive clienti in un salone altrui', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'bob').firestore();
+    await assertFails(addDoc(collection(db, 'salons/salonA/clients'), validClient('bob')));
+  });
+
+  test('un estraneo non si aggiunge come membro di un salone esistente', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'bob').firestore();
+    await assertFails(setDoc(doc(db, 'salons/salonA/members/bob'), { role: 'owner', joinedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(db, 'salons/salonA/members/bob'), { role: 'colorist', joinedAt: serverTimestamp() }));
+  });
+
+  test('un estraneo non prende possesso di un salone esistente ricreandolo', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'bob').firestore();
+    await assertFails(createSalonBatch(db, 'salonA', 'bob'));
+  });
+
+  test('una colorista non si promuove a titolare', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    await assertFails(updateDoc(doc(db, 'salons/salonA/members/carla'), { role: 'owner' }));
+  });
+
+  test('solo il titolare rinomina il salone', async () => {
+    await seedSalon(env);
+    await assertFails(updateDoc(doc(verified(env, 'carla').firestore(), 'salons/salonA'), { name: 'Altro' }));
+    await assertSucceeds(updateDoc(doc(verified(env, 'alice').firestore(), 'salons/salonA'), { name: 'Atelier Alice' }));
+  });
+
+  test('il titolare non cambia l\'intestatario del salone', async () => {
+    await seedSalon(env);
+    await assertFails(updateDoc(doc(verified(env, 'alice').firestore(), 'salons/salonA'), { ownerUid: 'bob' }));
+  });
+
+  test('nessuno elimina un salone dall\'app', async () => {
+    await seedSalon(env);
+    await assertFails(deleteDoc(doc(verified(env, 'alice').firestore(), 'salons/salonA')));
+  });
+});
+
+describe('Schede clienti', () => {
+  test('una colorista crea una scheda valida', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    await assertSucceeds(addDoc(collection(db, 'salons/salonA/clients'), validClient('carla', { phone: '+39 333 1234567', notes: 'Cute sensibile' })));
+  });
+
+  const invalid = {
+    'campo non previsto': { codiceFiscale: 'RSSGLI80A01H501Z' },
+    'tono malformato': { tone: 'biondo' },
+    'percentuale oltre 100': { health: { roots: 150, lengths: 74, ends: 55 } },
+    'percentuale non intera': { health: { roots: 88.5, lengths: 74, ends: 55 } },
+    'nome vuoto': { firstName: '' },
+    'nome troppo lungo': { firstName: 'x'.repeat(61) },
+    'note troppo lunghe': { notes: 'x'.repeat(1001) },
+    'telefono con lettere': { phone: 'chiamami' },
+    'consensi incompleti': { consents: { data: true } },
+    'autore falsificato': { createdBy: 'alice' },
+  };
+  for (const [name, extra] of Object.entries(invalid)) {
+    test(`rifiuta una scheda con ${name}`, async () => {
+      await seedSalon(env);
+      const db = verified(env, 'carla').firestore();
+      await assertFails(addDoc(collection(db, 'salons/salonA/clients'), validClient('carla', extra)));
+    });
+  }
+
+  test('rifiuta una scheda senza campi obbligatori', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    const { health, ...missing } = validClient('carla');
+    await assertFails(addDoc(collection(db, 'salons/salonA/clients'), missing));
+  });
+
+  test('si aggiorna una scheda ma non si cambia chi l\'ha creata', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    const ref = doc(db, 'salons/salonA/clients/c1');
+    await assertSucceeds(updateDoc(ref, { tone: '7.3', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { createdBy: 'carla', updatedAt: serverTimestamp() }));
+  });
+
+  test('solo il titolare cancella una cliente', async () => {
+    await seedSalon(env);
+    await assertFails(deleteDoc(doc(verified(env, 'carla').firestore(), 'salons/salonA/clients/c1')));
+    await assertSucceeds(deleteDoc(doc(verified(env, 'alice').firestore(), 'salons/salonA/clients/c1')));
+  });
+});
+
+describe('Storico servizi', () => {
+  const service = (uid, extra = {}) => ({
+    type: 'ritocco', date: Timestamp.now(), formula: validFormula(),
+    createdBy: uid, createdAt: serverTimestamp(), ...extra,
+  });
+
+  test('una colorista registra un servizio per una cliente esistente', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    await assertSucceeds(addDoc(collection(db, 'salons/salonA/clients/c1/services'), service('carla')));
+  });
+
+  test('rifiuta servizi per clienti inesistenti, tipi sconosciuti o ossidanti non validi', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    await assertFails(addDoc(collection(db, 'salons/salonA/clients/nessuna/services'), service('carla')));
+    await assertFails(addDoc(collection(db, 'salons/salonA/clients/c1/services'), service('carla', { type: 'tatuaggio' })));
+    await assertFails(addDoc(collection(db, 'salons/salonA/clients/c1/services'), service('carla', { formula: { ...validFormula(), oxidantVol: 50 } })));
+  });
+
+  test('dopo la posa si modificano solo esito e note', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    const ref = await addDoc(collection(db, 'salons/salonA/clients/c1/services'), service('carla'));
+    await assertSucceeds(updateDoc(ref, { outcome: 'Copertura piena', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { formula: { ...validFormula(), minutes: 5 }, updatedAt: serverTimestamp() }));
+  });
+
+  test('un estraneo non legge lo storico', async () => {
+    await seedSalon(env);
+    await assertFails(getDocs(collection(verified(env, 'bob').firestore(), 'salons/salonA/clients/c1/services')));
+  });
+});
+
+describe('Ricette e timer', () => {
+  test('ricette: creazione valida, campi estranei rifiutati, estranei esclusi', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    const recipe = { name: 'Biondo miele', formula: validFormula(), createdBy: 'carla', createdAt: serverTimestamp() };
+    await assertSucceeds(addDoc(collection(db, 'salons/salonA/recipes'), recipe));
+    await assertFails(addDoc(collection(db, 'salons/salonA/recipes'), { ...recipe, prezzo: 10 }));
+    await assertFails(addDoc(collection(verified(env, 'bob').firestore(), 'salons/salonA/recipes'), { ...recipe, createdBy: 'bob' }));
+  });
+
+  test('timer: avvio, pausa e limiti di durata', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    const timer = { label: 'Anna Testa · 6.3', totalSeconds: 1800, startedAt: Timestamp.now(), createdBy: 'carla', createdAt: serverTimestamp() };
+    const ref = await assertSucceeds(addDoc(collection(db, 'salons/salonA/timers'), timer));
+    await assertSucceeds(updateDoc(ref, { pausedAt: Timestamp.now(), remainingSeconds: 760 }));
+    await assertFails(updateDoc(ref, { label: 'Altro' }));
+    await assertFails(addDoc(collection(db, 'salons/salonA/timers'), { ...timer, totalSeconds: 99999 }));
+  });
+});
+
+describe('Profilo utente', () => {
+  test('ognuno legge e scrive solo il proprio profilo', async () => {
+    const alice = verified(env, 'alice').firestore();
+    await assertSucceeds(setDoc(doc(alice, 'users/alice'), { displayName: 'Sara', updatedAt: serverTimestamp() }));
+    await assertSucceeds(getDoc(doc(alice, 'users/alice')));
+    const bob = verified(env, 'bob').firestore();
+    await assertFails(getDoc(doc(bob, 'users/alice')));
+    await assertFails(setDoc(doc(bob, 'users/alice'), { displayName: 'Bob', updatedAt: serverTimestamp() }));
+  });
+});

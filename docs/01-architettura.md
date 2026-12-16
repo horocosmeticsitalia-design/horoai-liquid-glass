@@ -20,17 +20,18 @@
 
 La terza è la più importante: anche se le prime due cedessero, un utente vedrebbe solo i dati del proprio salone.
 
-## Organizzazione dei dati (bozza, si definisce alla tappa 2)
+## Organizzazione dei dati
+
+Regole complete e commentate in `firebase/firestore.rules` e `firebase/storage.rules`.
 
 ```
 salons/{salonId}                     nome, impostazioni
-  members/{uid}                      ruolo: titolare | colorista
-  clients/{clientId}                 nome, telefono, tono, consensi
+  members/{uid}                      ruolo: owner (titolare) | colorist
+  clients/{clientId}                 nome, telefono, tono, salute (radici, lunghezze, punte), consensi
     services/{serviceId}             storico servizi, formula usata, esito
-    hairHealth/{measureId}           radici, lunghezze, punte
   recipes/{recipeId}                 ricette salvate
   timers/{timerId}                   pose in corso
-users/{uid}                          preferenze dell'utente, saloni di cui fa parte
+users/{uid}                          nome visualizzato
 ```
 
 Foto: `salons/{salonId}/clients/{clientId}/photos/{photoId}.jpg` in Cloud Storage.

@@ -20,11 +20,12 @@ firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
 .runtimeconfig.json
+firebase/node_modules/
 firebase/functions/node_modules/
 firebase/functions/lib/
 # File di configurazione Firebase per ambiente: si scaricano dalla console, non vanno nel codice
 GoogleService-Info*.plist
-.firebaserc
+
 
 # ---- Segreti: MAI nel repository ----
 .env

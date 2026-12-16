@@ -1,10 +1,51 @@
 rules_version = '2';
 
-// Tappa 1: tutto vietato. Le regole per le foto arrivano alla tappa 2.
+// Regole di sicurezza di Cloud Storage · Horo AI
+//
+// Le foto delle clienti stanno in salons/{salonId}/clients/{clientId}/photos/{photoId}
+// e si leggono solo se si è membri del salone, verificato su Firestore.
+// Si caricano solo con il consenso foto registrato nella scheda della cliente.
+// Tutto il resto è vietato.
+
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read, write: if false;
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function memberDoc(salonId) {
+      return /databases/(default)/documents/salons/$(salonId)/members/$(request.auth.uid);
+    }
+
+    function isMember(salonId) {
+      return signedIn() && firestore.exists(memberDoc(salonId));
+    }
+
+    function isOwner(salonId) {
+      return isMember(salonId) && firestore.get(memberDoc(salonId)).data.role == 'owner';
+    }
+
+    function photoConsent(salonId, clientId) {
+      return firestore.get(/databases/(default)/documents/salons/$(salonId)/clients/$(clientId)).data.consents.photos == true;
+    }
+
+    match /salons/{salonId}/clients/{clientId}/photos/{photoId} {
+      allow read: if isMember(salonId);
+
+      allow create: if isMember(salonId)
+        && resource == null // solo file nuovi: una foto esistente non si sovrascrive
+        && photoConsent(salonId, clientId)
+        && photoId.matches('^[A-Za-z0-9_-]{16,40}[.](jpg|heic)$')
+        && request.resource.size > 0
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|heic)');
+
+      // Una foto caricata non si sovrascrive: se ne carica una nuova.
+      allow update: if false;
+
+      allow delete: if isOwner(salonId);
     }
   }
 }

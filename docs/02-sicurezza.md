@@ -7,7 +7,7 @@ Prima del lancio ogni casella deve essere spuntata, con il riferimento a dove è
 
 - [ ] Verifica in due passaggi su GitHub, Apple, Google per tutte le persone del progetto
 - [ ] Nella console Firebase solo le persone necessarie, con il ruolo minimo
-- [ ] Nessuna chiave di service account scaricata; dove serve, si usa l'identità della Cloud Function
+- [x] Nessuna chiave di service account scaricata; dove serve, si usa l'identità della Cloud Function (verificato il 16/12/2026)
 
 ## Codice e repository
 
@@ -26,12 +26,12 @@ Prima del lancio ogni casella deve essere spuntata, con il riferimento a dove è
 
 ## Dati sul server (MASVS-STORAGE, lato server)
 
-- [ ] Regole Firestore e Storage: tutto negato per default
-- [ ] Ogni percorso controlla l'appartenenza al salone
-- [ ] Ogni scrittura valida campi ammessi, tipi e lunghezze
-- [ ] Test automatici delle regole con tentativi di accesso da un altro salone, senza login e con dati malformati
+- [x] Regole Firestore e Storage: tutto negato per default (`firebase/*.rules`)
+- [x] Ogni percorso controlla l'appartenenza al salone
+- [x] Ogni scrittura valida campi ammessi, tipi e lunghezze
+- [x] Test automatici delle regole con tentativi di accesso da un altro salone, senza login e con dati malformati (`firebase/tests/`)
 - [ ] App Check obbligatorio (enforcement attivo) su Firestore, Storage, Functions
-- [ ] Dati in regione UE
+- [x] Dati in regione UE (`europe-west1`)
 - [ ] Backup giornalieri di Firestore attivi (Point-in-time recovery)
 - [ ] Avvisi di budget e di traffico anomalo nella console Google Cloud
 

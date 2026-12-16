@@ -1,11 +1,258 @@
 rules_version = '2';
 
-// Tappa 1: tutto vietato.
-// Le regole vere ("ogni salone vede solo i suoi dati") arrivano alla tappa 2, insieme ai loro test.
+// Regole di sicurezza di Cloud Firestore · Horo AI
+//
+// Principi (vedi AGENTS.md):
+// 1. Tutto vietato per default: un percorso non elencato qui non si legge e non si scrive.
+// 2. Ogni dato appartiene a un salone. Si legge e si scrive solo se si è membri di quel salone.
+// 3. Ogni scrittura è validata: campi ammessi, tipi, lunghezze, valori.
+// 4. I campi di sistema (chi ha creato, quando) li decide il server, non l'app.
+//
+// Ogni modifica a questo file richiede test in firebase/tests/ per accesso consentito e negato.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // ---------- Identità ----------
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true;
     }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function salonPath(salonId) {
+      return /databases/$(database)/documents/salons/$(salonId);
+    }
+
+    function memberPath(salonId) {
+      return /databases/$(database)/documents/salons/$(salonId)/members/$(request.auth.uid);
+    }
+
+    function isMember(salonId) {
+      return signedIn() && exists(memberPath(salonId));
+    }
+
+    function isOwner(salonId) {
+      return isMember(salonId) && get(memberPath(salonId)).data.role == 'owner';
+    }
+
+    // ---------- Validazione ----------
+
+    function data() {
+      return request.resource.data;
+    }
+
+    // Il documento contiene tutti i campi obbligatori e nessun campo oltre a quelli ammessi.
+    function hasFields(required, optional) {
+      return data().keys().hasAll(required)
+        && data().keys().hasOnly(required.concat(optional));
+    }
+
+    function changedOnly(keys) {
+      return data().diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function text(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function optText(map, key, max) {
+      return !(key in map) || text(map[key], 0, max);
+    }
+
+    function percent(v) {
+      return v is int && v >= 0 && v <= 100;
+    }
+
+    // Toni scritti come "6.3", "9.03", "10.1"
+    function tone(v) {
+      return v is string && v.matches('^[0-9]{1,2}[.][0-9]{1,2}$');
+    }
+
+    function oxidantVol(v) {
+      return v in [10, 20, 30, 40];
+    }
+
+    function phone(v) {
+      return v is string && v.matches('^[+]?[0-9 ]{6,20}$');
+    }
+
+    function health(h) {
+      return h is map
+        && h.keys().hasAll(['roots', 'lengths', 'ends'])
+        && h.keys().hasOnly(['roots', 'lengths', 'ends'])
+        && percent(h.roots) && percent(h.lengths) && percent(h.ends);
+    }
+
+    function consents(c) {
+      return c is map
+        && c.keys().hasAll(['data', 'photos', 'updatedAt'])
+        && c.keys().hasOnly(['data', 'photos', 'updatedAt'])
+        && c.data is bool && c.photos is bool
+        && c.updatedAt is timestamp;
+    }
+
+    function formula(f) {
+      return f is map
+        && f.keys().hasAll(['colors', 'oxidantVol', 'oxidantGrams', 'minutes'])
+        && f.keys().hasOnly(['colors', 'oxidantVol', 'oxidantGrams', 'minutes'])
+        && f.colors is list && f.colors.size() >= 1 && f.colors.size() <= 6
+        && oxidantVol(f.oxidantVol)
+        && f.oxidantGrams is int && f.oxidantGrams >= 0 && f.oxidantGrams <= 500
+        && f.minutes is int && f.minutes >= 1 && f.minutes <= 120;
+    }
+
+    // Campi di creazione decisi dal server
+    function createdNow() {
+      return data().createdBy == uid()
+        && data().createdAt == request.time;
+    }
+
+    // ---------- Utenti ----------
+
+    match /users/{userId} {
+      allow read: if signedIn() && userId == uid();
+      allow create, update: if signedIn() && userId == uid()
+        && hasFields(['displayName', 'updatedAt'], [])
+        && text(data().displayName, 1, 60)
+        && data().updatedAt == request.time;
+      allow delete: if false; // cancellazione account tramite funzione server
+    }
+
+    // ---------- Saloni ----------
+
+    match /salons/{salonId} {
+      allow read: if isMember(salonId);
+
+      // Chi crea un salone ne diventa titolare: il salone e la sua appartenenza
+      // da titolare si scrivono insieme, nella stessa operazione.
+      allow create: if signedIn()
+        && hasFields(['name', 'ownerUid', 'createdAt'], [])
+        && text(data().name, 1, 80)
+        && data().ownerUid == uid()
+        && data().createdAt == request.time
+        && getAfter(memberPath(salonId)).data.role == 'owner';
+
+      allow update: if isOwner(salonId)
+        && changedOnly(['name'])
+        && text(data().name, 1, 80);
+
+      allow delete: if false; // chiusura del salone tramite funzione server (cancella tutto)
+
+      // ---------- Membri ----------
+
+      match /members/{memberUid} {
+        allow read: if isMember(salonId);
+
+        // Solo l'appartenenza da titolare, solo per sé stessi, solo mentre si crea un salone nuovo.
+        allow create: if signedIn()
+          && memberUid == uid()
+          && !exists(salonPath(salonId))
+          && getAfter(salonPath(salonId)).data.ownerUid == uid()
+          && hasFields(['role', 'joinedAt'], [])
+          && data().role == 'owner'
+          && data().joinedAt == request.time;
+
+        // Inviti, cambi di ruolo e uscite passano da una funzione server (tappa 4).
+        allow update, delete: if false;
+      }
+
+      // ---------- Clienti ----------
+
+      function validClient() {
+        return hasFields(
+            ['firstName', 'lastName', 'tone', 'health', 'consents', 'createdBy', 'createdAt', 'updatedAt'],
+            ['phone', 'notes', 'lastServiceAt'])
+          && text(data().firstName, 1, 60)
+          && text(data().lastName, 1, 60)
+          && tone(data().tone)
+          && health(data().health)
+          && consents(data().consents)
+          && (!('phone' in data()) || phone(data().phone))
+          && optText(data(), 'notes', 1000)
+          && (!('lastServiceAt' in data()) || data().lastServiceAt is timestamp)
+          && data().updatedAt == request.time;
+      }
+
+      match /clients/{clientId} {
+        allow read: if isMember(salonId);
+        allow create: if isMember(salonId) && validClient() && createdNow();
+        allow update: if isMember(salonId) && validClient()
+          && !data().diff(resource.data).affectedKeys().hasAny(['createdBy', 'createdAt']);
+        // Cancellare una cliente (diritto all'oblio) spetta al titolare.
+        // La cancellazione completa di storico e foto avverrà tramite funzione server.
+        allow delete: if isOwner(salonId);
+
+        match /services/{serviceId} {
+          allow read: if isMember(salonId);
+          allow create: if isMember(salonId)
+            && exists(/databases/$(database)/documents/salons/$(salonId)/clients/$(clientId))
+            && hasFields(['type', 'date', 'formula', 'createdBy', 'createdAt'], ['outcome', 'notes', 'updatedAt'])
+            && data().type in ['ritocco', 'colore', 'decolorazione', 'gloss', 'schiaritura', 'trattamento', 'altro']
+            && data().date is timestamp
+            && formula(data().formula)
+            && optText(data(), 'outcome', 500)
+            && optText(data(), 'notes', 1000)
+            && !('updatedAt' in data())
+            && createdNow();
+          // Dopo la posa si possono aggiungere solo esito e note.
+          allow update: if isMember(salonId)
+            && changedOnly(['outcome', 'notes', 'updatedAt'])
+            && optText(data(), 'outcome', 500)
+            && optText(data(), 'notes', 1000)
+            && data().updatedAt == request.time;
+          allow delete: if isOwner(salonId);
+        }
+      }
+
+      // ---------- Ricette ----------
+
+      match /recipes/{recipeId} {
+        allow read: if isMember(salonId);
+        allow create: if isMember(salonId)
+          && hasFields(['name', 'formula', 'createdBy', 'createdAt'], ['notes'])
+          && text(data().name, 1, 60)
+          && formula(data().formula)
+          && optText(data(), 'notes', 500)
+          && createdNow();
+        allow update: if isMember(salonId)
+          && changedOnly(['name', 'formula', 'notes'])
+          && text(data().name, 1, 60)
+          && formula(data().formula)
+          && optText(data(), 'notes', 500);
+        allow delete: if isMember(salonId)
+          && (resource.data.createdBy == uid() || isOwner(salonId));
+      }
+
+      // ---------- Timer di posa ----------
+
+      match /timers/{timerId} {
+        allow read: if isMember(salonId);
+        allow create: if isMember(salonId)
+          && hasFields(['label', 'totalSeconds', 'startedAt', 'createdBy', 'createdAt'], ['clientId', 'pausedAt', 'remainingSeconds'])
+          && text(data().label, 1, 80)
+          && data().totalSeconds is int && data().totalSeconds >= 60 && data().totalSeconds <= 7200
+          && data().startedAt is timestamp
+          && (!('clientId' in data()) || text(data().clientId, 1, 64))
+          && !('pausedAt' in data()) && !('remainingSeconds' in data())
+          && createdNow();
+        // Pausa, ripresa e minuti in più.
+        allow update: if isMember(salonId)
+          && changedOnly(['totalSeconds', 'startedAt', 'pausedAt', 'remainingSeconds'])
+          && data().totalSeconds is int && data().totalSeconds >= 60 && data().totalSeconds <= 7200
+          && data().startedAt is timestamp
+          && (!('pausedAt' in data()) || data().pausedAt == null || data().pausedAt is timestamp)
+          && (!('remainingSeconds' in data()) || data().remainingSeconds == null
+              || (data().remainingSeconds is int && data().remainingSeconds >= 0 && data().remainingSeconds <= 7200));
+        allow delete: if isMember(salonId);
+      }
+    }
+
+    // Tutto il resto (contatori di utilizzo dell'AI, registri, ecc.) è scritto solo
+    // dalle funzioni server, che non passano da queste regole.
   }
 }

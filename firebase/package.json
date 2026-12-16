@@ -1,0 +1,16 @@
+{
+  "name": "horo-ai-firebase",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-horo \"node --test --test-concurrency=1 tests/*.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "5.0.2",
+    "firebase": "12.19.0",
+    "firebase-tools": "15.40.0"
+  }
+}
