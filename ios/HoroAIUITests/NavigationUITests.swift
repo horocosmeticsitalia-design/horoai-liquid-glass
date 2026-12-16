@@ -6,9 +6,16 @@ final class NavigationUITests: XCTestCase {
     }
 
     @MainActor
-    func testTabsOpenTheirScreens() {
+    private func launch(session: String) -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchArguments += ["-HoroAIUITestSession", session]
         app.launch()
+        return app
+    }
+
+    @MainActor
+    func testTabsOpenTheirScreens() {
+        let app = launch(session: "ready")
 
         XCTAssertTrue(app.staticTexts["In posa ora"].waitForExistence(timeout: 5))
 
@@ -23,8 +30,7 @@ final class NavigationUITests: XCTestCase {
 
     @MainActor
     func testAssistantOpensFromSparkleButton() {
-        let app = XCUIApplication()
-        app.launch()
+        let app = launch(session: "ready")
 
         app.buttons["Chiedi a Horo AI"].tap()
         XCTAssertTrue(app.navigationBars["Horo AI"].waitForExistence(timeout: 5))

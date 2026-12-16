@@ -51,9 +51,9 @@ export function validFormula() {
 export async function seedSalon(env, { salonId = 'salonA', owner = 'alice', staff = 'carla', client = 'c1', photos = true } = {}) {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, `salons/${salonId}`), { name: 'Salone A', ownerUid: owner, createdAt: Timestamp.now() });
-    await setDoc(doc(db, `salons/${salonId}/members/${owner}`), { role: 'owner', joinedAt: Timestamp.now() });
-    if (staff) await setDoc(doc(db, `salons/${salonId}/members/${staff}`), { role: 'colorist', joinedAt: Timestamp.now() });
+    await setDoc(doc(db, `salons/${salonId}`), { name: 'Salone A', ownerUid: owner, workMode: 'team', createdAt: Timestamp.now() });
+    await setDoc(doc(db, `salons/${salonId}/members/${owner}`), { role: 'owner', jobRole: 'titolare', joinedAt: Timestamp.now() });
+    if (staff) await setDoc(doc(db, `salons/${salonId}/members/${staff}`), { role: 'colorist', jobRole: 'colorista', joinedAt: Timestamp.now() });
     if (client) {
       await setDoc(doc(db, `salons/${salonId}/clients/${client}`), {
         firstName: 'Giulia', lastName: 'Rinaldi', tone: '6.3',
@@ -65,10 +65,16 @@ export async function seedSalon(env, { salonId = 'salonA', owner = 'alice', staf
   });
 }
 
-// Crea un salone come farebbe l'app: salone e appartenenza da titolare insieme.
-export function createSalonBatch(db, salonId, uid, salonOverrides = {}, memberOverrides = {}) {
+// Crea un salone come fa l'app: salone, appartenenza da titolare e profilo, tutti insieme.
+// profileOverrides = null per non scrivere il profilo.
+// Un valore undefined toglie il campo.
+export function createSalonBatch(db, salonId, uid, salonOverrides = {}, memberOverrides = {}, profileOverrides = null) {
+  const clean = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
   const batch = writeBatch(db);
-  batch.set(doc(db, `salons/${salonId}`), { name: 'Salone', ownerUid: uid, createdAt: serverTimestamp(), ...salonOverrides });
-  batch.set(doc(db, `salons/${salonId}/members/${uid}`), { role: 'owner', joinedAt: serverTimestamp(), ...memberOverrides });
+  batch.set(doc(db, `salons/${salonId}`), clean({ name: 'Salone', ownerUid: uid, workMode: 'solo', createdAt: serverTimestamp(), ...salonOverrides }));
+  batch.set(doc(db, `salons/${salonId}/members/${uid}`), clean({ role: 'owner', jobRole: 'titolare', joinedAt: serverTimestamp(), ...memberOverrides }));
+  if (profileOverrides) {
+    batch.set(doc(db, `users/${uid}`), clean({ displayName: 'Utente', salonId, updatedAt: serverTimestamp(), ...profileOverrides }));
+  }
   return batch.commit();
 }

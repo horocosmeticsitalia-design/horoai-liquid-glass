@@ -116,10 +116,16 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if signedIn() && userId == uid();
+      // salonId indica il salone da aprire all'avvio: si accetta solo se,
+      // a scrittura conclusa, l'utente è davvero membro di quel salone.
       allow create, update: if signedIn() && userId == uid()
-        && hasFields(['displayName', 'updatedAt'], [])
+        && hasFields(['displayName', 'updatedAt'], ['salonId'])
         && text(data().displayName, 1, 60)
-        && data().updatedAt == request.time;
+        && data().updatedAt == request.time
+        && (!('salonId' in data())
+            || (data().salonId is string
+                && data().salonId.matches('^[A-Za-z0-9_-]{1,64}$')
+                && existsAfter(/databases/$(database)/documents/salons/$(data().salonId)/members/$(uid()))));
       allow delete: if false; // cancellazione account tramite funzione server
     }
 
@@ -131,15 +137,17 @@ service cloud.firestore {
       // Chi crea un salone ne diventa titolare: il salone e la sua appartenenza
       // da titolare si scrivono insieme, nella stessa operazione.
       allow create: if signedIn()
-        && hasFields(['name', 'ownerUid', 'createdAt'], [])
+        && hasFields(['name', 'ownerUid', 'workMode', 'createdAt'], [])
         && text(data().name, 1, 80)
+        && data().workMode in ['solo', 'team']
         && data().ownerUid == uid()
         && data().createdAt == request.time
         && getAfter(memberPath(salonId)).data.role == 'owner';
 
       allow update: if isOwner(salonId)
-        && changedOnly(['name'])
-        && text(data().name, 1, 80);
+        && changedOnly(['name', 'workMode'])
+        && text(data().name, 1, 80)
+        && data().workMode in ['solo', 'team'];
 
       allow delete: if false; // chiusura del salone tramite funzione server (cancella tutto)
 
@@ -153,8 +161,9 @@ service cloud.firestore {
           && memberUid == uid()
           && !exists(salonPath(salonId))
           && getAfter(salonPath(salonId)).data.ownerUid == uid()
-          && hasFields(['role', 'joinedAt'], [])
+          && hasFields(['role', 'jobRole', 'joinedAt'], [])
           && data().role == 'owner'
+          && data().jobRole in ['titolare', 'colorista', 'collaboratore']
           && data().joinedAt == request.time;
 
         // Inviti, cambi di ruolo e uscite passano da una funzione server (tappa 4).

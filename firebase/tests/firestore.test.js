@@ -57,6 +57,30 @@ describe('Creazione del salone', () => {
     await assertFails(createSalonBatch(db, 'nuovo', 'alice', { piano: 'gratis-per-sempre' }));
   });
 
+  test('l\'app crea salone, appartenenza e profilo in un\'unica scrittura', async () => {
+    const db = verified(env, 'alice').firestore();
+    await assertSucceeds(createSalonBatch(db, 'nuovo', 'alice', { workMode: 'team' }, { jobRole: 'colorista' }, { displayName: 'Alice' }));
+    const profile = await getDoc(doc(db, 'users/alice'));
+    if (profile.data().salonId !== 'nuovo') throw new Error('salonId non salvato');
+  });
+
+  test('il modo di lavorare è solo "solo" o "team"', async () => {
+    const db = verified(env, 'alice').firestore();
+    await assertFails(createSalonBatch(db, 'nuovo', 'alice', { workMode: 'franchising' }));
+    await assertFails(createSalonBatch(db, 'nuovo', 'alice', { workMode: undefined }));
+  });
+
+  test('il ruolo di lavoro è obbligatorio e tra quelli previsti', async () => {
+    const db = verified(env, 'alice').firestore();
+    await assertFails(createSalonBatch(db, 'nuovo', 'alice', {}, { jobRole: 'direttore' }));
+    await assertFails(createSalonBatch(db, 'nuovo', 'alice', {}, { jobRole: undefined }));
+  });
+
+  test('chi ha l\'email non verificata non crea saloni', async () => {
+    const db = env.authenticatedContext('alice', { email_verified: false }).firestore();
+    await assertFails(createSalonBatch(db, 'nuovo', 'alice', {}, {}, { displayName: 'Alice' }));
+  });
+
   test('non si falsifica la data di creazione', async () => {
     const db = verified(env, 'alice').firestore();
     await assertFails(createSalonBatch(db, 'nuovo', 'alice', { createdAt: Timestamp.fromDate(new Date('2020-01-01')) }));
@@ -89,8 +113,8 @@ describe('Isolamento tra saloni', () => {
   test('un estraneo non si aggiunge come membro di un salone esistente', async () => {
     await seedSalon(env);
     const db = verified(env, 'bob').firestore();
-    await assertFails(setDoc(doc(db, 'salons/salonA/members/bob'), { role: 'owner', joinedAt: serverTimestamp() }));
-    await assertFails(setDoc(doc(db, 'salons/salonA/members/bob'), { role: 'colorist', joinedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(db, 'salons/salonA/members/bob'), { role: 'owner', jobRole: 'titolare', joinedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(db, 'salons/salonA/members/bob'), { role: 'colorist', jobRole: 'colorista', joinedAt: serverTimestamp() }));
   });
 
   test('un estraneo non prende possesso di un salone esistente ricreandolo', async () => {
@@ -234,5 +258,29 @@ describe('Profilo utente', () => {
     const bob = verified(env, 'bob').firestore();
     await assertFails(getDoc(doc(bob, 'users/alice')));
     await assertFails(setDoc(doc(bob, 'users/alice'), { displayName: 'Bob', updatedAt: serverTimestamp() }));
+  });
+
+  test('il profilo indica solo un salone di cui si è membri', async () => {
+    await seedSalon(env);
+    await assertSucceeds(setDoc(doc(verified(env, 'carla').firestore(), 'users/carla'), { displayName: 'Carla', salonId: 'salonA', updatedAt: serverTimestamp() }));
+    const bob = verified(env, 'bob').firestore();
+    await assertFails(setDoc(doc(bob, 'users/bob'), { displayName: 'Bob', salonId: 'salonA', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(bob, 'users/bob'), { displayName: 'Bob', salonId: 42, updatedAt: serverTimestamp() }));
+  });
+
+  test('il salone nel profilo non può contenere un percorso', async () => {
+    await seedSalon(env, { salonId: 'salonB', owner: 'bob', staff: null, client: null });
+    const bob = verified(env, 'bob').firestore();
+    await assertSucceeds(setDoc(doc(bob, 'users/bob'), { displayName: 'Bob', salonId: 'salonB', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(bob, 'users/bob'), { displayName: 'Bob', salonId: 'salonB/members/bob/../..', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(bob, 'users/bob'), { displayName: 'Bob', salonId: '', updatedAt: serverTimestamp() }));
+  });
+
+  test('il titolare cambia il modo di lavorare, con valori ammessi', async () => {
+    await seedSalon(env);
+    const alice = verified(env, 'alice').firestore();
+    await assertSucceeds(updateDoc(doc(alice, 'salons/salonA'), { workMode: 'solo' }));
+    await assertFails(updateDoc(doc(alice, 'salons/salonA'), { workMode: 'altro' }));
+    await assertFails(updateDoc(doc(verified(env, 'carla').firestore(), 'salons/salonA'), { workMode: 'solo' }));
   });
 });
