@@ -11,11 +11,11 @@ struct TodayView: View {
                         let hour = Calendar.current.component(.hour, from: context.date)
                         VStack(alignment: .leading, spacing: HoroSpacing.xs) {
                             Text(context.date, format: .dateTime.weekday(.wide).day().month(.wide))
-                                .font(HoroFont.secondary)
+                                .font(HoroFont.body)
                                 .foregroundStyle(HoroColor.ink2)
                             Text(Greeting(hour: hour).title)
                                 .font(HoroFont.greeting)
-                                .tracking(-0.6)
+                                .tracking(HoroFont.Tracking.greeting)
                                 .foregroundStyle(HoroColor.ink)
                                 .accessibilityAddTraits(.isHeader)
                         }

@@ -16,5 +16,20 @@ final class NavigationUITests: XCTestCase {
             app.buttons[title].firstMatch.tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "Manca la schermata \(title)")
         }
+
+        app.buttons["Oggi"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["In posa ora"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAssistantOpensFromSparkleButton() {
+        let app = XCUIApplication()
+        app.launch()
+
+        app.buttons["Chiedi a Horo AI"].tap()
+        XCTAssertTrue(app.navigationBars["Horo AI"].waitForExistence(timeout: 5))
+
+        app.buttons["Chiudi Horo AI"].tap()
+        XCTAssertTrue(app.staticTexts["In posa ora"].waitForExistence(timeout: 5))
     }
 }
