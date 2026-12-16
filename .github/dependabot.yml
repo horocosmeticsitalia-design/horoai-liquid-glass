@@ -8,3 +8,10 @@ updates:
     directory: /firebase
     schedule:
       interval: weekly
+    # Gli strumenti Firebase si aggiornano insieme, altrimenti non si incastrano.
+    groups:
+      firebase:
+        patterns:
+          - "firebase"
+          - "firebase-tools"
+          - "@firebase/*"
