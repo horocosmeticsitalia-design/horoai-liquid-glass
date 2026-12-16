@@ -91,6 +91,10 @@ final class FakeSalonService: SalonService {
 /// Avvio dei test dell'interfaccia con una sessione finta:
 /// `-HoroAIUITestSession signedOut` oppure `-HoroAIUITestSession ready`.
 enum UITestSession {
+    static var isRunning: Bool {
+        ProcessInfo.processInfo.arguments.contains("-HoroAIUITestSession")
+    }
+
     static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppSession? {
         guard
             let index = arguments.firstIndex(of: "-HoroAIUITestSession"),

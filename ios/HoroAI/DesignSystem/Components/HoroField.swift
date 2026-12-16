@@ -72,6 +72,15 @@ struct HoroField: View {
         kind == .password || kind == .newPassword
     }
 
+    /// Nei test automatici l'iPhone non deve proporre password generate:
+    /// coprirebbero il testo scritto dal test.
+    private func autoFill(_ type: UITextContentType) -> UITextContentType? {
+        #if DEBUG
+        if UITestSession.isRunning { return nil }
+        #endif
+        return type
+    }
+
     @ViewBuilder
     private var input: some View {
         switch kind {
@@ -83,12 +92,12 @@ struct HoroField: View {
                     SecureField("", text: $text)
                 }
             }
-            .textContentType(kind == .newPassword ? .newPassword : .password)
+            .textContentType(autoFill(kind == .newPassword ? .newPassword : .password))
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
         case .email:
             TextField("", text: $text)
-                .textContentType(.username)
+                .textContentType(autoFill(.username))
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
