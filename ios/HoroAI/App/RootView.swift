@@ -1,29 +1,38 @@
 import SwiftUI
 
-/// Barra delle tab di sistema: in iOS 26 è già in Liquid Glass.
-/// Horo AI usa il ruolo `.search`, così iOS lo mostra come pulsante rotondo separato.
+/// Schermata principale: le quattro sezioni, la barra in vetro
+/// e il pulsante rotondo di Horo AI, come nella grafica approvata.
 struct RootView: View {
     @State private var selection: AppTab = .today
+    @State private var isAssistantPresented = false
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab("Oggi", systemImage: "sun.max", value: AppTab.today) {
-                TodayView()
-            }
-            Tab("Clienti", systemImage: "person.2", value: AppTab.clients) {
-                ClientsView()
-            }
-            Tab("Andamento", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.trends) {
-                TrendsView()
-            }
-            Tab("Profilo", systemImage: "person.crop.circle", value: AppTab.profile) {
-                ProfileView()
-            }
-            Tab("Horo AI", systemImage: "sparkles", value: AppTab.assistant, role: .search) {
-                AssistantView()
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                screen(for: tab)
+                    .tag(tab)
+                    .toolbar(.hidden, for: .tabBar)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HoroTabBar(selection: $selection) {
+                isAssistantPresented = true
+            }
+        }
+        .sheet(isPresented: $isAssistantPresented) {
+            AssistantView()
+        }
         .tint(HoroColor.ink)
+    }
+
+    @ViewBuilder
+    private func screen(for tab: AppTab) -> some View {
+        switch tab {
+        case .today: TodayView()
+        case .clients: ClientsView()
+        case .trends: TrendsView()
+        case .profile: ProfileView()
+        }
     }
 }
 

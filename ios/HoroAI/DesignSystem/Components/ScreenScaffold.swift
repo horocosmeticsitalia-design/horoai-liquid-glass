@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// Struttura comune delle schermate: aloni sullo sfondo, titolo grande, contenuto che scorre.
-struct ScreenScaffold<Content: View>: View {
+struct ScreenScaffold<Content: View, Toolbar: ToolbarContent>: View {
     let title: LocalizedStringKey
     @ViewBuilder var content: Content
+    @ToolbarContentBuilder var toolbar: Toolbar
 
     var body: some View {
         NavigationStack {
@@ -16,7 +17,16 @@ struct ScreenScaffold<Content: View>: View {
             }
             .background { HaloBackground() }
             .navigationTitle(title)
+            .toolbar { toolbar }
         }
+    }
+}
+
+extension ScreenScaffold where Toolbar == ToolbarItem<Void, EmptyView> {
+    init(title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+        self.toolbar = ToolbarItem(placement: .automatic) { EmptyView() }
     }
 }
 
