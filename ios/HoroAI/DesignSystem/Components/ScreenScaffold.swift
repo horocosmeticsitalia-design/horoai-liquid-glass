@@ -41,6 +41,7 @@ struct SectionTitle: View {
     var body: some View {
         Text(text)
             .font(HoroFont.sectionTitle)
+            .tracking(HoroFont.Tracking.sectionTitle)
             .foregroundStyle(HoroColor.ink)
             .accessibilityAddTraits(.isHeader)
     }
@@ -65,7 +66,7 @@ struct EmptyStateCard: View {
                         .font(HoroFont.rowTitle)
                         .foregroundStyle(HoroColor.ink)
                     Text(message)
-                        .font(HoroFont.secondary)
+                        .font(HoroFont.bodySmall)
                         .foregroundStyle(HoroColor.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }

@@ -48,7 +48,7 @@ struct HoroTabBar: View {
                     .font(.system(size: 20, weight: .regular))
                     .frame(height: 24)
                 Text(tab.title)
-                    .font(.caption2.weight(isSelected ? .semibold : .medium))
+                    .font(HoroFont.tabLabel(selected: isSelected))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }

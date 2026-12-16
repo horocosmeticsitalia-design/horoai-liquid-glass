@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import HoroAI
 
 struct DesignSystemTests {
@@ -16,6 +17,17 @@ struct DesignSystemTests {
         #expect(contrast(0x5A554C, on: 0xF3F1EC) >= 4.5)
         #expect(contrast(0x82672E, on: 0xF3F1EC) >= 4.5)
         #expect(contrast(0x16140F, on: 0xC9A24B) >= 4.5)
+    }
+
+    @Test func bundledFontsAreAvailable() {
+        HoroFont.registerBundledFonts()
+        let names = [
+            HoroFont.Tight.medium, HoroFont.Tight.semibold, HoroFont.Tight.bold,
+            HoroFont.Sans.regular, HoroFont.Sans.medium, HoroFont.Sans.semibold, HoroFont.Sans.bold,
+        ]
+        for name in names {
+            #expect(UIFont(name: name, size: 12) != nil, "Manca il font \(name)")
+        }
     }
 
     @Test func touchTargetsAreAtLeast44Points() {
