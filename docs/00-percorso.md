@@ -24,8 +24,9 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 
 ## Tappa 2 · Firebase e database protetto
 
-- [x] **Tu:** progetto `horo-ai-v2` ("Horo AI dev") ripulito dalla vecchia app; Firestore e Storage in `europe-west1`
-- [x] **Tu:** vecchie funzioni pubbliche eliminate, vecchia chiave Anthropic revocata, nessuna chiave di service account
+- [x] **Tu:** progetto nuovo e vuoto `horoai-2` ("HoroAI-2"), piano Blaze, Firestore e Storage in `europe-west1`
+- [x] **Tu:** vecchia chiave Anthropic revocata
+- [ ] **Tu:** eliminare il vecchio progetto `horo-ai-v2` (il credito resta sul conto di fatturazione)
 - [x] **Claude:** modello dei dati e regole di sicurezza "ogni salone vede solo i suoi dati"
 - [x] **Claude:** 45 test automatici che provano ad attaccare le regole (girano a ogni modifica su GitHub)
 - [ ] **Tu:** pubblichi le regole con i comandi in `docs/05-pubblicare-le-regole.md`
