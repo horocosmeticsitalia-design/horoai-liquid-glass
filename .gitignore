@@ -1,0 +1,46 @@
+# ---- macOS ----
+.DS_Store
+
+# ---- Xcode / Swift ----
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+.build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcarchive
+.swiftpm/
+Packages/
+
+# ---- Firebase ----
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+.runtimeconfig.json
+firebase/functions/node_modules/
+firebase/functions/lib/
+# File di configurazione Firebase per ambiente: si scaricano dalla console, non vanno nel codice
+GoogleService-Info*.plist
+.firebaserc
+
+# ---- Segreti: MAI nel repository ----
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.key
+*.pem
+secrets/
+service-account*.json
+*-adminsdk-*.json
+
+# ---- Editor ----
+.vscode/
+.idea/
+*.swp

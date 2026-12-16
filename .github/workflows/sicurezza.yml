@@ -1,0 +1,39 @@
+name: Sicurezza
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  segreti:
+    name: Nessun segreto nel codice
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Cerca chiavi, password e token con gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --verbose --exit-code 1
+
+  file-vietati:
+    name: Nessun file riservato
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Blocca file di configurazione e certificati
+        run: |
+          found=$(git ls-files | grep -E '(GoogleService-Info.*\.plist|service-account.*\.json|-adminsdk-.*\.json|\.p8$|\.p12$|\.mobileprovision$|\.pem$|\.key$|(^|/)\.env($|\.))' | grep -v '\.env\.example$' || true)
+          if [ -n "$found" ]; then
+            echo "Questi file non devono stare nel repository:"
+            echo "$found"
+            exit 1
+          fi
+          echo "Nessun file riservato trovato."

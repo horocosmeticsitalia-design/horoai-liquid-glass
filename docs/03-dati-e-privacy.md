@@ -1,0 +1,32 @@
+# Dati e privacy (GDPR)
+
+Horo AI tratta dati delle clienti dei saloni. Ruoli secondo il GDPR:
+
+- **Il salone** è il *titolare del trattamento*: decide quali dati raccogliere sulle proprie clienti.
+- **Horo AI (la tua azienda)** è il *responsabile del trattamento*: custodisce i dati per conto del salone. Serve un accordo scritto (DPA) con ogni salone.
+- **Google (Firebase)** e il **fornitore AI** sono *sub-responsabili*: vanno elencati nell'informativa e nel DPA.
+
+Questo documento è una base tecnica, non una consulenza legale: prima del lancio va rivisto da un professionista privacy.
+
+## Inventario dei dati
+
+| Dato | Di chi | Perché serve | Sensibilità | Dove sta | Va all'AI? |
+| --- | --- | --- | --- | --- | --- |
+| Nome e cognome | Cliente | Riconoscere la cliente | Personale | Firestore | No |
+| Telefono | Cliente | Richiamare la cliente | Personale | Firestore | No |
+| Tono attuale, storico formule | Cliente | Servizio colore | Tecnico | Firestore | Sì |
+| Salute del capello (percentuali) | Cliente | Proposte di trattamento | Tecnico | Firestore | Sì |
+| Note su cute e allergie | Cliente | Sicurezza del servizio | **Potenzialmente sanitario** | Firestore | No |
+| Foto | Cliente | Storico del risultato | Personale (biometrico se viso) | Storage | No, salvo consenso esplicito |
+| Consensi | Cliente | Prova del consenso | Personale | Firestore | No |
+| Email, nome | Utente (colorista) | Accesso | Personale | Authentication | No |
+
+Le note su allergie e cute possono rientrare tra i dati relativi alla salute (art. 9 GDPR). Vanno raccolte solo se servono alla sicurezza del servizio, con consenso, e mai inviate all'AI.
+
+## Principi applicati
+
+- **Minimizzazione:** si raccoglie solo ciò che serve al servizio. Niente data di nascita, indirizzo, documenti.
+- **Regione:** tutti i dati restano in Unione Europea.
+- **Conservazione:** clienti senza servizi da 24 mesi vengono segnalate al salone per la cancellazione.
+- **Diritti delle clienti:** dalla scheda cliente il salone può esportare (PDF/JSON) e cancellare tutti i dati, foto comprese.
+- **Chiusura del salone:** cancellazione completa di tutti i dati entro 30 giorni dalla richiesta.
