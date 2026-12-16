@@ -1,0 +1,142 @@
+import Foundation
+import Observation
+
+/// Dove si trova l'utente nel percorso di accesso. Decide quale schermata mostrare.
+/// Le schermate non sono una barriera: chi vede cosa lo decidono le regole del server.
+@Observable
+final class AppSession {
+    enum State: Equatable {
+        /// Avvio o lettura del salone in corso (A01).
+        case starting
+        /// Il file di collegamento a Firebase manca.
+        case misconfigured
+        /// Nessun accesso: Benvenuto, Accedi, Crea account (A02–A05).
+        case signedOut
+        /// Account creato, email ancora da confermare.
+        case verifyingEmail(email: String)
+        /// Email confermata, salone da configurare (A06).
+        case settingUpSalon
+        /// Il salone non si è potuto leggere (di solito: niente rete).
+        case loadFailed(AccountError)
+        /// Tutto pronto: si entra nell'app.
+        case ready(salonID: String)
+    }
+
+    private(set) var state: State = .starting
+    private(set) var user: AccountUser?
+
+    private let auth: (any AuthService)?
+    private let salons: (any SalonService)?
+    private var generation = 0
+
+    init(auth: (any AuthService)?, salons: (any SalonService)?) {
+        self.auth = auth
+        self.salons = salons
+        if auth == nil || salons == nil {
+            state = .misconfigured
+        }
+    }
+
+    /// Da chiamare una volta all'avvio: segue gli accessi e le uscite.
+    func start() {
+        guard let auth else { return }
+        auth.observeUser { [weak self] user in
+            guard let self else { return }
+            Task { await self.apply(user) }
+        }
+    }
+
+    /// Porta la sessione nello stato giusto per questo utente.
+    func apply(_ user: AccountUser?) async {
+        generation += 1
+        let current = generation
+        self.user = user
+
+        guard let user else {
+            state = .signedOut
+            return
+        }
+        guard user.isEmailVerified else {
+            state = .verifyingEmail(email: user.email)
+            return
+        }
+        guard let salons else {
+            state = .misconfigured
+            return
+        }
+
+        state = .starting
+        do {
+            let salonID = try await salons.salonID(for: user.uid)
+            guard current == generation else { return }
+            state = salonID.map { .ready(salonID: $0) } ?? .settingUpSalon
+        } catch {
+            guard current == generation else { return }
+            state = .loadFailed(error)
+        }
+    }
+
+    func retry() async {
+        await apply(user)
+    }
+
+    func signIn(email: String, password: String) async throws(AccountError) {
+        let auth = try requireAuth()
+        let user = try await auth.signIn(
+            email: AccountValidation.normalizedEmail(email),
+            password: password
+        )
+        await apply(user)
+    }
+
+    func signUp(name: String, email: String, password: String) async throws(AccountError) {
+        let auth = try requireAuth()
+        let user = try await auth.signUp(
+            name: AccountValidation.normalizedName(name),
+            email: AccountValidation.normalizedEmail(email),
+            password: password
+        )
+        await apply(user)
+    }
+
+    /// Controlla sul server se l'email è stata confermata. Restituisce false se non ancora.
+    @discardableResult
+    func checkEmailVerified() async throws(AccountError) -> Bool {
+        let auth = try requireAuth()
+        let user = try await auth.reloadUser()
+        await apply(user)
+        return user?.isEmailVerified ?? false
+    }
+
+    func resendVerificationEmail() async throws(AccountError) {
+        try await requireAuth().sendVerificationEmail()
+    }
+
+    func sendPasswordReset(email: String) async throws(AccountError) {
+        try await requireAuth().sendPasswordReset(email: AccountValidation.normalizedEmail(email))
+    }
+
+    func createSalon(name: String, jobRole: JobRole, workMode: WorkMode) async throws(AccountError) {
+        guard let salons, let user, user.isEmailVerified else { throw .permissionDenied }
+        let salonID = try await salons.createSalon(
+            name: AccountValidation.normalizedName(name),
+            jobRole: jobRole,
+            workMode: workMode,
+            owner: user
+        )
+        generation += 1
+        state = .ready(salonID: salonID)
+    }
+
+    func signOut() {
+        auth?.signOut()
+        generation += 1
+        user = nil
+        state = .signedOut
+    }
+
+    private func requireAuth() throws(AccountError) -> any AuthService {
+        guard let auth else { throw .notConfigured }
+        return auth
+    }
+}

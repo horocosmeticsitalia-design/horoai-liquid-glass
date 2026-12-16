@@ -20,6 +20,9 @@ Questo documento è una base tecnica, non una consulenza legale: prima del lanci
 | Foto | Cliente | Storico del risultato | Personale (biometrico se viso) | Storage | No, salvo consenso esplicito |
 | Consensi | Cliente | Prova del consenso | Personale | Firestore | No |
 | Email, nome | Utente (colorista) | Accesso | Personale | Authentication | No |
+| Nome nel profilo, salone di appartenenza | Utente (colorista) | Mostrare chi sei e aprire il tuo salone all'avvio | Personale | Firestore `users/{uid}` | No |
+| Nome del salone, modo di lavorare (da soli / squadra) | Salone | Configurare l'app per il salone | Aziendale | Firestore `salons/{id}` | No |
+| Ruolo di lavoro (titolare, colorista, collaboratore) | Utente (colorista) | Adattare l'app al lavoro di ognuno | Personale | Firestore `salons/{id}/members/{uid}` | No |
 
 Le note su allergie e cute possono rientrare tra i dati relativi alla salute (art. 9 GDPR). Vanno raccolte solo se servono alla sicurezza del servizio, con consenso, e mai inviate all'AI.
 

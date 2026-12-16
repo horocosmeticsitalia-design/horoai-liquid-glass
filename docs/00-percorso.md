@@ -37,13 +37,18 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 - [x] Progetto Xcode in `ios/`, iOS 26, Swift 6
 - [x] Design system Horo AI in codice (colori, caratteri, vetro)
 - [x] Barra delle tab e pulsante Horo AI
-- [ ] Prima installazione sul tuo iPhone
+- [x] Prima installazione sul tuo iPhone
 
 ## Tappa 4 · Accesso
 
-- [ ] Accedi con Apple ed email
+- [x] Firebase Authentication: solo email e password, protezione dall'enumerazione delle email, regole della password (almeno 8 caratteri, minuscola e numero)
+- [x] App iPhone registrata in HoroAI-2 (file `GoogleService-Info.plist` solo sul Mac, mai su GitHub)
+- [ ] Schermate di accesso: Avvio, Benvenuto, Accedi, Crea account, Conferma email, Recupera l'accesso
+- [ ] Configura il salone (passo 1): crea salone e titolare in un'unica scrittura
+- [ ] Accedi con Apple
 - [ ] Face ID per riaprire l'app
-- [ ] Creazione del salone e invito dei collaboratori
+- [ ] Invito dei collaboratori
+- [ ] Cancellazione dell'account ed esportazione dei dati
 
 ## Tappa 5 · Schermate
 
