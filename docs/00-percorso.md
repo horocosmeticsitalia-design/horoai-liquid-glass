@@ -26,17 +26,17 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 
 - [x] **Tu:** progetto nuovo e vuoto `horoai-2` ("HoroAI-2"), piano Blaze, Firestore e Storage in `europe-west1`
 - [x] **Tu:** vecchia chiave Anthropic revocata
-- [ ] **Tu:** eliminare il vecchio progetto `horo-ai-v2` (il credito resta sul conto di fatturazione)
+- [x] **Tu:** vecchio progetto `horo-ai-v2` eliminato
 - [x] **Claude:** modello dei dati e regole di sicurezza "ogni salone vede solo i suoi dati"
 - [x] **Claude:** 45 test automatici che provano ad attaccare le regole (girano a ogni modifica su GitHub)
-- [ ] **Tu:** pubblichi le regole con i comandi in `docs/05-pubblicare-le-regole.md`
-- [ ] **Tu:** il 6 gennaio 2027 scade il credito di prova: passa a un conto a pagamento prima di quella data
+- [x] Regole pubblicate su `horoai-2` (16/12/2026)
+- [x] **Tu:** conto di fatturazione a pagamento collegato (il credito di prova scade il 6/1/2027)
 
 ## Tappa 3 · Scheletro dell'app
 
-- [ ] Progetto Xcode in `ios/`, iOS 26, Swift 6
-- [ ] Design system Horo AI in codice (colori, caratteri, vetro)
-- [ ] Barra delle tab e pulsante Horo AI
+- [x] Progetto Xcode in `ios/`, iOS 26, Swift 6
+- [x] Design system Horo AI in codice (colori, caratteri, vetro)
+- [x] Barra delle tab e pulsante Horo AI
 - [ ] Prima installazione sul tuo iPhone
 
 ## Tappa 4 · Accesso
