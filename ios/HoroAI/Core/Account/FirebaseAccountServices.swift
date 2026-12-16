@@ -1,4 +1,4 @@
-import FirebaseAuth
+@preconcurrency import FirebaseAuth
 import FirebaseCore
 import FirebaseFirestore
 import Foundation
@@ -33,7 +33,7 @@ enum FirebaseErrorMapper {
         let nsError = error as NSError
         Log.account.error("Errore \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
 
-        if nsError.domain == AuthErrorDomain, let code = AuthErrorCode(rawValue: nsError.code) {
+        if nsError.domain == AuthErrors.domain, let code = AuthErrorCode(rawValue: nsError.code) {
             switch code {
             case .wrongPassword, .userNotFound, .invalidCredential, .userDisabled:
                 return .invalidCredentials

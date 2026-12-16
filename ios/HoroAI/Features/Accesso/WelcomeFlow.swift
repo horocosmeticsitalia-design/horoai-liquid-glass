@@ -112,7 +112,7 @@ struct SignInView: View {
         isBusy = true
         errorMessage = nil
         Task {
-            do {
+            do throws(AccountError) {
                 try await session.signIn(email: email, password: password)
             } catch {
                 errorMessage = error.message
@@ -218,7 +218,7 @@ struct SignUpView: View {
         focus = nil
         isBusy = true
         Task {
-            do {
+            do throws(AccountError) {
                 try await session.signUp(name: name, email: email, password: password)
             } catch {
                 errorMessage = error.message
@@ -276,7 +276,7 @@ struct PasswordResetView: View {
         isBusy = true
         errorMessage = nil
         Task {
-            do {
+            do throws(AccountError) {
                 try await session.sendPasswordReset(email: email)
                 wasSent = true
             } catch {

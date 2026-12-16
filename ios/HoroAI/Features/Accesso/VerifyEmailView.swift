@@ -64,7 +64,7 @@ struct VerifyEmailView: View {
         isChecking = true
         message = nil
         Task {
-            do {
+            do throws(AccountError) {
                 let verified = try await session.checkEmailVerified()
                 if !verified {
                     messageTone = .error
@@ -88,7 +88,7 @@ struct VerifyEmailView: View {
         isSending = true
         message = nil
         Task {
-            do {
+            do throws(AccountError) {
                 try await session.resendVerificationEmail()
                 messageTone = .info
                 message = String(localized: "Email inviata di nuovo.")

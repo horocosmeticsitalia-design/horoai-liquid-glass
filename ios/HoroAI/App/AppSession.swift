@@ -66,7 +66,7 @@ final class AppSession {
         }
 
         state = .starting
-        do {
+        do throws(AccountError) {
             let salonID = try await salons.salonID(for: user.uid)
             guard current == generation else { return }
             state = salonID.map { .ready(salonID: $0) } ?? .settingUpSalon

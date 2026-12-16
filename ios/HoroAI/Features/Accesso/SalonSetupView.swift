@@ -82,7 +82,7 @@ struct SalonSetupView: View {
         guard AccountValidation.isValidSalonName(salonName) else { return }
         isBusy = true
         Task {
-            do {
+            do throws(AccountError) {
                 try await session.createSalon(name: salonName, jobRole: jobRole, workMode: workMode)
             } catch {
                 errorMessage = error.message
