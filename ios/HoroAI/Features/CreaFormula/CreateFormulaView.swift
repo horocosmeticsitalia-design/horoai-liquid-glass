@@ -6,6 +6,7 @@ import SwiftUI
 struct CreateFormulaView: View {
     @Environment(ClientsModel.self) private var clients
     @Environment(FormulasModel.self) private var formulas
+    @Environment(TimersModel.self) private var timers
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -260,8 +261,9 @@ struct CreateFormulaView: View {
                         isNamingRecipe = true
                     }
                     .buttonStyle(.horoGlass)
-                    Button("Salva nella scheda", action: saveToClient)
+                    Button("Avvia posa · \(proposal?.minutes ?? 0) min", action: saveAndStartPosa)
                         .buttonStyle(.horoGold)
+                        .accessibilityHint("Salva la formula nella scheda e avvia il timer")
                 }
             } else {
                 Button("Avanti") {
@@ -286,10 +288,13 @@ struct CreateFormulaView: View {
         }
     }
 
-    private func saveToClient() {
+    /// Salva la formula nella scheda e fa partire il timer della posa.
+    private func saveAndStartPosa() {
         guard let proposal, let client else { return }
         do throws(DataError) {
             try formulas.recordService(proposal, for: client)
+            try timers.startPosa(label: proposal.formula.summary, minutes: proposal.minutes, clientID: client.id)
+            clients.toast = Toast(text: String(localized: "Formula salvata nella scheda di \(client.firstName). Posa avviata: \(proposal.minutes) min."))
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             dismiss()
         } catch {

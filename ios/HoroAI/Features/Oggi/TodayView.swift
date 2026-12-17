@@ -6,6 +6,7 @@ struct TodayView: View {
     @Environment(ChromeState.self) private var chrome
     @State private var openRecipe: Recipe?
     @State private var pendingRequest: FormulaRequest?
+    @State private var isFreeServicePresented = false
 
     var body: some View {
         NavigationStack {
@@ -26,19 +27,18 @@ struct TodayView: View {
                     }
                     .padding(.top, HoroSpacing.m)
 
-                    Button("Crea formula", systemImage: "sparkles") {
-                        chrome.formulaRequest = FormulaRequest()
+                    HStack(spacing: 10) {
+                        Button("Servizio libero", systemImage: "timer") {
+                            isFreeServicePresented = true
+                        }
+                        .buttonStyle(.horoInk)
+                        Button("Crea formula", systemImage: "sparkles") {
+                            chrome.formulaRequest = FormulaRequest()
+                        }
+                        .buttonStyle(.horoGold)
                     }
-                    .buttonStyle(.horoGold)
 
-                    VStack(alignment: .leading, spacing: HoroSpacing.m) {
-                        SectionTitle("In posa ora")
-                        EmptyStateCard(
-                            systemImage: "timer",
-                            title: "Nessun timer attivo",
-                            message: "Quando avvii una posa, qui vedi il tempo che manca."
-                        )
-                    }
+                    PosaSection()
 
                     RecipesSection(recipes: formulas.recipes) { recipe in
                         openRecipe = recipe
@@ -60,6 +60,10 @@ struct TodayView: View {
             }
             .background { HaloBackground() }
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $isFreeServicePresented) {
+                FreeServiceSheet()
+                    .presentationDetents([.large])
+            }
             .sheet(item: $openRecipe, onDismiss: {
                 // Si apre "Crea formula" solo quando il foglio è sparito del tutto.
                 if let pendingRequest {
@@ -80,6 +84,8 @@ struct TodayView: View {
 #Preview {
     TodayView()
         .environment(FormulasModel.preview())
+        .environment(TimersModel.preview())
+        .environment(ClientsModel.preview())
         .environment(ChromeState())
 }
 #endif

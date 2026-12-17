@@ -38,10 +38,13 @@ final class FormulaUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Da 9.03 a 8.3"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["È una proposta: verificala sulla linea che usi prima di miscelare."].exists)
-        app.buttons["Salva nella scheda"].tap()
+        app.buttons["Avvia posa · 30 min"].tap()
 
-        XCTAssertTrue(app.staticTexts["Formula salvata nella scheda di Chiara."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Formula salvata nella scheda di Chiara. Posa avviata: 30 min."].waitForExistence(timeout: 5))
         XCTAssertTrue(create.waitForExistence(timeout: 5), "Si torna in Oggi")
+        let card = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Chiara Moretti, 8.3 · 10 vol: mancano'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "La posa compare in «In posa ora»")
     }
 
     @MainActor

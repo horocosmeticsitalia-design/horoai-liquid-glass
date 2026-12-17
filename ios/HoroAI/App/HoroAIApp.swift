@@ -1,12 +1,16 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct HoroAIApp: App {
     @State private var session: AppSession
+    /// Tenuto qui per tutta la vita dell'app: iOS lo ricorda solo in modo debole.
+    private let notificationPresenter = PosaNotificationPresenter()
 
     init() {
         HoroFont.registerBundledFonts()
         HoroFont.applyNavigationBarStyle()
+        UNUserNotificationCenter.current().delegate = notificationPresenter
         _session = State(initialValue: Self.makeSession())
     }
 
@@ -32,7 +36,8 @@ struct HoroAIApp: App {
             auth: FirebaseAuthService(),
             salons: FirestoreSalonService(),
             clientStore: FirestoreClientStore(),
-            formulaStore: FirestoreFormulaStore()
+            formulaStore: FirestoreFormulaStore(),
+            timerStore: FirestoreTimerStore()
         )
     }
 }

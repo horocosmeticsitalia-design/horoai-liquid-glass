@@ -55,7 +55,7 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 - [ ] Oggi (identica alla Home approvata)
 - [ ] Clienti e scheda cliente (elenco, ricerca, filtri, da richiamare, nuovo cliente con consensi, scheda con salute e storico)
 - [ ] Crea formula (cliente, tono di arrivo, proposta di partenza con regole fisse, salvataggio nella scheda) e Le tue ricette in Oggi
-- [ ] Timer di posa (con notifiche)
+- [ ] Timer di posa (In posa ora in Oggi, Servizio libero, Avvia posa dalla proposta, pausa, +5 min, notifiche locali senza nome della cliente)
 - [ ] Andamento, Profilo
 
 ## Tappa 6 · Horo AI
