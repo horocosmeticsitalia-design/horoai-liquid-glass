@@ -42,6 +42,8 @@ struct PosaTimerCard: View {
     private var remaining: Int { timer.remaining(at: now) }
     private var isFinished: Bool { remaining == 0 }
     private var title: String { clientName ?? String(localized: "Servizio libero") }
+    /// Riga sotto il nome: la formula, oppure "Senza cliente" per non ripetere "Servizio libero".
+    private var subtitle: String { title == timer.label ? String(localized: "Senza cliente") : timer.label }
 
     private var status: String {
         if isFinished { return String(localized: "Posa finita") }
@@ -59,7 +61,7 @@ struct PosaTimerCard: View {
                             .font(HoroFont.rowTitle)
                             .foregroundStyle(HoroColor.ink)
                             .lineLimit(1)
-                        Text(timer.label)
+                        Text(subtitle)
                             .font(HoroFont.caption)
                             .monospacedDigit()
                             .foregroundStyle(HoroColor.ink2)
@@ -109,9 +111,9 @@ struct PosaTimerCard: View {
 
     private var accessibilityText: String {
         let minutes = (remaining + 59) / 60
-        if isFinished { return String(localized: "\(title), \(timer.label): posa finita") }
-        if timer.isPaused { return String(localized: "\(title), \(timer.label): in pausa, mancano \(minutes) minuti") }
-        return String(localized: "\(title), \(timer.label): mancano \(minutes) minuti")
+        if isFinished { return String(localized: "\(title), \(subtitle): posa finita") }
+        if timer.isPaused { return String(localized: "\(title), \(subtitle): in pausa, mancano \(minutes) minuti") }
+        return String(localized: "\(title), \(subtitle): mancano \(minutes) minuti")
     }
 }
 

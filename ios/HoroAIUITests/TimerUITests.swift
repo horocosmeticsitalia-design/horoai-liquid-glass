@@ -23,9 +23,9 @@ final class TimerUITests: XCTestCase {
         app.buttons["20 minuti"].tap()
         app.buttons["Avvia posa · 20 min"].tap()
 
-        XCTAssertTrue(card(in: app, startingWith: "Servizio libero, Servizio libero: mancano").waitForExistence(timeout: 5))
+        XCTAssertTrue(card(in: app, startingWith: "Servizio libero, Senza cliente: mancano").waitForExistence(timeout: 5))
         app.buttons["Pausa"].tap()
-        XCTAssertTrue(card(in: app, startingWith: "Servizio libero, Servizio libero: in pausa").waitForExistence(timeout: 5))
+        XCTAssertTrue(card(in: app, startingWith: "Servizio libero, Senza cliente: in pausa").waitForExistence(timeout: 5))
         app.buttons["Riprendi"].tap()
         XCTAssertTrue(app.buttons["Pausa"].waitForExistence(timeout: 5))
         app.buttons["Termina la posa di Servizio libero"].tap()
