@@ -53,7 +53,7 @@ struct ClientDetailView: View {
             }
             .accessibilityHint("Crea una formula per \(client.fullName)")
             ClientActionTile(title: "Chiedi", systemImage: "bubble.left.and.text.bubble.right", style: .glass) {
-                chrome.isAssistantPresented = true
+                chrome.openAssistant(clientID: client.id)
             }
             .accessibilityHint("Apre Horo AI")
         }
