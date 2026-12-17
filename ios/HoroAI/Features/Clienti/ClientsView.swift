@@ -47,6 +47,9 @@ struct ClientsView: View {
                 }
             }
             .onChange(of: filter) { openRowID = nil }
+            #if DEBUG
+            .onAppear(perform: openScreenForScreenshots)
+            #endif
         }
     }
 
@@ -98,6 +101,17 @@ struct ClientsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
+
+    #if DEBUG
+    private func openScreenForScreenshots() {
+        guard let screen = UITestSession.screen, path.isEmpty, !isAdding else { return }
+        if screen == "newClient" {
+            isAdding = true
+        } else if screen.hasPrefix("client:") {
+            path = [String(screen.dropFirst("client:".count))]
+        }
+    }
+    #endif
 
     private var emptyMessage: LocalizedStringKey {
         switch filter {

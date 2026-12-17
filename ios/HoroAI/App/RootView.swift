@@ -11,6 +11,11 @@ struct RootView: View {
 
     init(clients: ClientsModel) {
         _clients = State(initialValue: clients)
+        #if DEBUG
+        if UITestSession.screen != nil {
+            _selection = State(initialValue: .clients)
+        }
+        #endif
     }
 
     var body: some View {

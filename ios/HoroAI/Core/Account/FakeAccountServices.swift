@@ -95,6 +95,16 @@ enum UITestSession {
         ProcessInfo.processInfo.arguments.contains("-HoroAIUITestSession")
     }
 
+    /// Schermata da aprire subito, per le foto di controllo:
+    /// `-HoroAIUITestScreen clients`, `client:giulia` oppure `newClient`.
+    static var screen: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-HoroAIUITestScreen"), arguments.indices.contains(index + 1) else {
+            return nil
+        }
+        return arguments[index + 1]
+    }
+
     static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppSession? {
         guard
             let index = arguments.firstIndex(of: "-HoroAIUITestSession"),
