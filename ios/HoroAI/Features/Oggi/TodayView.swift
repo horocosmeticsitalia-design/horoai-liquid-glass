@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// Home: saluto, timer in posa e clienti della giornata.
-/// I dati veri arrivano con l'accesso (tappa 4) e le schede clienti (tappa 5).
+/// Home: saluto, "Crea formula", timer in posa, ricette e clienti della giornata.
 struct TodayView: View {
+    @Environment(FormulasModel.self) private var formulas
+    @Environment(ChromeState.self) private var chrome
+    @State private var openRecipe: Recipe?
+    @State private var pendingRequest: FormulaRequest?
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -22,6 +26,11 @@ struct TodayView: View {
                     }
                     .padding(.top, HoroSpacing.m)
 
+                    Button("Crea formula", systemImage: "sparkles") {
+                        chrome.formulaRequest = FormulaRequest()
+                    }
+                    .buttonStyle(.horoGold)
+
                     VStack(alignment: .leading, spacing: HoroSpacing.m) {
                         SectionTitle("In posa ora")
                         EmptyStateCard(
@@ -29,6 +38,12 @@ struct TodayView: View {
                             title: "Nessun timer attivo",
                             message: "Quando avvii una posa, qui vedi il tempo che manca."
                         )
+                    }
+
+                    RecipesSection(recipes: formulas.recipes) { recipe in
+                        openRecipe = recipe
+                    } onNew: {
+                        chrome.formulaRequest = FormulaRequest()
                     }
 
                     VStack(alignment: .leading, spacing: HoroSpacing.m) {
@@ -45,10 +60,26 @@ struct TodayView: View {
             }
             .background { HaloBackground() }
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(item: $openRecipe, onDismiss: {
+                // Si apre "Crea formula" solo quando il foglio è sparito del tutto.
+                if let pendingRequest {
+                    chrome.formulaRequest = pendingRequest
+                    self.pendingRequest = nil
+                }
+            }) { recipe in
+                RecipeSheet(recipe: recipe) {
+                    pendingRequest = FormulaRequest(recipe: recipe)
+                    openRecipe = nil
+                }
+            }
         }
     }
 }
 
+#if DEBUG
 #Preview {
     TodayView()
+        .environment(FormulasModel.preview())
+        .environment(ChromeState())
 }
+#endif

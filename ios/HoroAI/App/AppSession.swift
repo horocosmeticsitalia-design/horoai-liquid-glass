@@ -29,12 +29,20 @@ final class AppSession {
     private let salons: (any SalonService)?
     /// Schede clienti del salone aperto.
     let clientStore: (any ClientStore)?
+    /// Ricette e formule del salone aperto.
+    let formulaStore: (any FormulaStore)?
     private var generation = 0
 
-    init(auth: (any AuthService)?, salons: (any SalonService)?, clientStore: (any ClientStore)? = nil) {
+    init(
+        auth: (any AuthService)?,
+        salons: (any SalonService)?,
+        clientStore: (any ClientStore)? = nil,
+        formulaStore: (any FormulaStore)? = nil
+    ) {
         self.auth = auth
         self.salons = salons
         self.clientStore = clientStore
+        self.formulaStore = formulaStore
         if auth == nil || salons == nil {
             state = .misconfigured
         }

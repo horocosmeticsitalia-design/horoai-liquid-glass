@@ -1,18 +1,27 @@
 #if DEBUG
 import Foundation
 
-/// Schede finte, solo nelle versioni di sviluppo: anteprime e test.
+/// Schede e ricette finte, solo nelle versioni di sviluppo: anteprime e test.
 /// Persone inventate, nessun contatto con il server.
-final class FakeClientStore: ClientStore {
+final class FakeClientStore: ClientStore, FormulaStore {
     private(set) var clients: [Client]
     var services: [String: [ServiceRecord]]
+    private(set) var recipes: [Recipe]
+    /// Ultime formule registrate, per i test.
+    private(set) var recordedFormulas: [Formula] = []
     var rejection: DataError?
     private var listeners: [UUID: @MainActor @Sendable (Result<[Client], DataError>) -> Void] = [:]
+    private var recipeListeners: [UUID: @MainActor @Sendable (Result<[Recipe], DataError>) -> Void] = [:]
     private var nextID = 1
 
-    init(clients: [Client] = FakeClientStore.sampleClients, services: [String: [ServiceRecord]] = FakeClientStore.sampleServices) {
+    init(
+        clients: [Client] = FakeClientStore.sampleClients,
+        services: [String: [ServiceRecord]] = FakeClientStore.sampleServices,
+        recipes: [Recipe] = FakeClientStore.sampleRecipes
+    ) {
         self.clients = clients
         self.services = services
+        self.recipes = recipes
     }
 
     func observeClients(
@@ -83,6 +92,72 @@ final class FakeClientStore: ClientStore {
         notify()
     }
 
+    // MARK: Ricette e formule
+
+    func observeRecipes(
+        salonID: String,
+        onChange: @escaping @MainActor @Sendable (Result<[Recipe], DataError>) -> Void
+    ) -> any ListenerToken {
+        let id = UUID()
+        recipeListeners[id] = onChange
+        onChange(.success(sortedRecipes))
+        return FakeToken { [weak self] in self?.recipeListeners[id] = nil }
+    }
+
+    func addRecipe(
+        name: String,
+        formula: Formula,
+        salonID: String,
+        createdBy uid: String,
+        onRejected: @escaping @MainActor @Sendable (DataError) -> Void
+    ) throws(DataError) -> String {
+        guard let name = Recipe.normalizedName(name), formula.isValid else { throw .invalidData }
+        if let rejection {
+            onRejected(rejection)
+            return "rejected"
+        }
+        let id = "recipe-\(nextID)"
+        nextID += 1
+        recipes.append(Recipe(id: id, name: name, formula: formula, notes: nil, createdAt: .now))
+        for listener in recipeListeners.values {
+            listener(.success(sortedRecipes))
+        }
+        return id
+    }
+
+    func recordService(
+        _ formula: Formula,
+        type: ServiceType,
+        clientID: String,
+        newTone: String,
+        salonID: String,
+        createdBy uid: String,
+        onRejected: @escaping @MainActor @Sendable (DataError) -> Void
+    ) throws(DataError) -> String {
+        guard formula.isValid, HairTone.isValidCode(newTone) else { throw .invalidData }
+        if let rejection {
+            onRejected(rejection)
+            return "rejected"
+        }
+        let id = "service-\(nextID)"
+        nextID += 1
+        recordedFormulas.append(formula)
+        services[clientID, default: []].insert(ServiceRecord(
+            id: id, type: type, date: .now, colors: formula.colors.map(\.tone),
+            oxidantVol: formula.oxidantVol, minutes: formula.minutes, outcome: nil, notes: nil
+        ), at: 0)
+        if let index = clients.firstIndex(where: { $0.id == clientID }) {
+            clients[index].tone = newTone
+            clients[index].lastServiceAt = .now
+            notify()
+        }
+        return id
+    }
+
+    private var sortedRecipes: [Recipe] {
+        recipes.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     private func notify() {
         for listener in listeners.values {
             listener(.success(clients))
@@ -136,6 +211,29 @@ extension FakeClientStore {
                 health: nil,
                 consents: ClientConsents(data: true, photos: false), phone: nil, notes: nil,
                 lastServiceAt: nil, recall: false, createdAt: year(2024)
+            ),
+        ]
+    }
+
+    static var sampleRecipes: [Recipe] {
+        [
+            Recipe(
+                id: "miele", name: "Biondo miele",
+                formula: Formula(colors: [ColorPortion(tone: "8.3", grams: 40)], oxidantVol: 30, oxidantGrams: 60, minutes: 30),
+                notes: nil, createdAt: nil
+            ),
+            Recipe(
+                id: "copertura", name: "Copertura naturale",
+                formula: Formula(
+                    colors: [ColorPortion(tone: "6.3", grams: 20), ColorPortion(tone: "6.0", grams: 20)],
+                    oxidantVol: 20, oxidantGrams: 60, minutes: 40
+                ),
+                notes: nil, createdAt: nil
+            ),
+            Recipe(
+                id: "gloss", name: "Gloss dorato",
+                formula: Formula(colors: [ColorPortion(tone: "7.3", grams: 30)], oxidantVol: 10, oxidantGrams: 45, minutes: 20),
+                notes: nil, createdAt: nil
             ),
         ]
     }

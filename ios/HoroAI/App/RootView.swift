@@ -4,16 +4,18 @@ import SwiftUI
 /// e il pulsante rotondo di Horo AI, come nella grafica approvata.
 struct RootView: View {
     @State private var clients: ClientsModel
+    @State private var formulas: FormulasModel
     @State private var chrome = ChromeState()
     @State private var selection: AppTab = .today
     @State private var isAssistantPresented = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(clients: ClientsModel) {
+    init(clients: ClientsModel, formulas: FormulasModel) {
         _clients = State(initialValue: clients)
+        _formulas = State(initialValue: formulas)
         #if DEBUG
-        if UITestSession.screen != nil {
-            _selection = State(initialValue: .clients)
+        if let screen = UITestSession.screen {
+            _selection = State(initialValue: screen.hasPrefix("formula") || screen == "today" ? .today : .clients)
         }
         #endif
     }
@@ -36,17 +38,44 @@ struct RootView: View {
         }
         .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0), value: chrome.hidesTabBar)
         .overlay(alignment: .bottom) {
-            ToastHost(toast: $clients.toast)
-                .padding(.bottom, chrome.hidesTabBar ? HoroSpacing.l : 88)
+            // Con "Crea formula" aperta l'avviso compare lì, non qui sotto.
+            if chrome.formulaRequest == nil {
+                ToastHost(toast: $clients.toast)
+                    .padding(.bottom, chrome.hidesTabBar ? HoroSpacing.l : 88)
+            }
         }
         .sheet(isPresented: $isAssistantPresented) {
             AssistantView()
         }
+        .fullScreenCover(item: $chrome.formulaRequest) { request in
+            CreateFormulaView(request: request)
+                .environment(clients)
+                .environment(formulas)
+        }
         .environment(clients)
+        .environment(formulas)
         .environment(chrome)
         .tint(HoroColor.ink)
-        .task { clients.start() }
+        .task {
+            formulas.notify = { [weak clients] toast in clients?.toast = toast }
+            clients.start()
+            formulas.start()
+            #if DEBUG
+            openFormulaForScreenshots()
+            #endif
+        }
     }
+
+    #if DEBUG
+    /// Apre "Crea formula" a un passo preciso per le foto delle schermate e i test.
+    private func openFormulaForScreenshots() {
+        switch UITestSession.screen {
+        case "formula": chrome.formulaRequest = FormulaRequest()
+        case "formula:giulia": chrome.formulaRequest = FormulaRequest(clientID: "giulia")
+        default: break
+        }
+    }
+    #endif
 
     @ViewBuilder
     private func screen(for tab: AppTab) -> some View {
@@ -64,6 +93,8 @@ struct RootView: View {
 @Observable
 final class ChromeState {
     private var hiders = 0
+    /// Se impostata, si apre "Crea formula" a tutto schermo.
+    var formulaRequest: FormulaRequest?
 
     var hidesTabBar: Bool { hiders > 0 }
 
@@ -90,7 +121,7 @@ private struct HidesTabBarModifier: ViewModifier {
 
 #if DEBUG
 #Preview {
-    RootView(clients: .preview())
+    RootView(clients: .preview(), formulas: .preview())
         .environment(AppSession.preview())
 }
 #endif

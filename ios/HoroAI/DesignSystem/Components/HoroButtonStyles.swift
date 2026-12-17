@@ -29,6 +29,26 @@ struct HoroInkButtonStyle: ButtonStyle {
     }
 }
 
+/// Pulsante in vetro: azione secondaria accanto al pulsante oro.
+struct HoroGlassButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(HoroFont.button)
+            .foregroundStyle(HoroColor.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(maxWidth: .infinity, minHeight: HoroSize.control)
+            .padding(.horizontal, HoroSpacing.l)
+            .glassEffect(.regular.tint(.white.opacity(0.35)).interactive(), in: .capsule)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(duration: 0.2, bounce: 0), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == HoroGlassButtonStyle {
+    static var horoGlass: HoroGlassButtonStyle { HoroGlassButtonStyle() }
+}
+
 extension ButtonStyle where Self == HoroGoldButtonStyle {
     static var horoGold: HoroGoldButtonStyle { HoroGoldButtonStyle() }
 }
