@@ -23,8 +23,10 @@ struct HoroInkButtonStyle: ButtonStyle {
         configuration.label
             .font(HoroFont.button)
             .foregroundStyle(HoroColor.onInk)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
             .frame(maxWidth: .infinity, minHeight: HoroSize.control)
-            .padding(.horizontal, HoroSpacing.screen)
+            .padding(.horizontal, HoroSpacing.l)
             .background(HoroColor.ink, in: .capsule)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(duration: 0.2, bounce: 0), value: configuration.isPressed)

@@ -119,11 +119,20 @@ enum UITestSession {
                 auth: FakeAuthService(user: user),
                 salons: FakeSalonService(salons: ["uid-demo": "salon-demo"]),
                 clientStore: store,
-                formulaStore: store
+                formulaStore: store,
+                timerStore: FakeTimerStore(timers: screen == "timers" ? FakeTimerStore.sampleTimers : []),
+                posaNotifier: FakePosaNotifier()
             )
         default:
             let store = FakeClientStore(clients: [], recipes: [])
-            return AppSession(auth: FakeAuthService(), salons: FakeSalonService(), clientStore: store, formulaStore: store)
+            return AppSession(
+                auth: FakeAuthService(),
+                salons: FakeSalonService(),
+                clientStore: store,
+                formulaStore: store,
+                timerStore: FakeTimerStore(),
+                posaNotifier: FakePosaNotifier()
+            )
         }
     }
 }
@@ -146,6 +155,15 @@ extension FormulasModel {
     }
 }
 
+extension TimersModel {
+    /// Pose finte per le anteprime di Xcode.
+    static func preview(timers: [PosaTimer] = FakeTimerStore.sampleTimers) -> TimersModel {
+        let model = TimersModel(store: FakeTimerStore(timers: timers), notifier: FakePosaNotifier(), salonID: "salon-demo", uid: "uid-demo")
+        model.start()
+        return model
+    }
+}
+
 extension AppSession {
     /// Sessione per le anteprime di Xcode.
     static func preview(signedIn: Bool = true) -> AppSession {
@@ -153,7 +171,14 @@ extension AppSession {
             ? AccountUser(uid: "uid-demo", email: "giulia@example.com", displayName: "Giulia", isEmailVerified: true)
             : nil
         let store = FakeClientStore()
-        return AppSession(auth: FakeAuthService(user: user), salons: FakeSalonService(), clientStore: store, formulaStore: store)
+        return AppSession(
+            auth: FakeAuthService(user: user),
+            salons: FakeSalonService(),
+            clientStore: store,
+            formulaStore: store,
+            timerStore: FakeTimerStore(timers: FakeTimerStore.sampleTimers),
+            posaNotifier: FakePosaNotifier()
+        )
     }
 }
 #endif

@@ -273,7 +273,9 @@ service cloud.firestore {
           && text(data().label, 1, 80)
           && data().totalSeconds is int && data().totalSeconds >= 60 && data().totalSeconds <= 7200
           && data().startedAt is timestamp
-          && (!('clientId' in data()) || text(data().clientId, 1, 64))
+          // Se il timer è di una cliente, la sua scheda deve esistere nello stesso salone.
+          && (!('clientId' in data()) || (text(data().clientId, 1, 64)
+              && exists(/databases/$(database)/documents/salons/$(salonId)/clients/$(data().clientId))))
           && !('pausedAt' in data()) && !('remainingSeconds' in data())
           && createdNow();
         // Pausa, ripresa e minuti in più.

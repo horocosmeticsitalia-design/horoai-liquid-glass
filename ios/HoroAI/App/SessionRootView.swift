@@ -21,10 +21,14 @@ struct SessionRootView: View {
             case .loadFailed(let error):
                 LoadFailedView(message: error.message)
             case .ready(let salonID):
-                if let store = session.clientStore, let formulaStore = session.formulaStore, let uid = session.user?.uid {
+                if let store = session.clientStore,
+                   let formulaStore = session.formulaStore,
+                   let timerStore = session.timerStore,
+                   let uid = session.user?.uid {
                     RootView(
                         clients: ClientsModel(store: store, salonID: salonID, uid: uid),
-                        formulas: FormulasModel(store: formulaStore, salonID: salonID, uid: uid)
+                        formulas: FormulasModel(store: formulaStore, salonID: salonID, uid: uid),
+                        timers: TimersModel(store: timerStore, notifier: session.posaNotifier, salonID: salonID, uid: uid)
                     )
                     .id(salonID)
                 } else {

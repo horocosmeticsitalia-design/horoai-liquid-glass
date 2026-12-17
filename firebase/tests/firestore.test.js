@@ -319,6 +319,31 @@ describe('Ricette e timer', () => {
     await assertFails(updateDoc(ref, { label: 'Altro' }));
     await assertFails(addDoc(collection(db, 'salons/salonA/timers'), { ...timer, totalSeconds: 99999 }));
   });
+
+  test('timer: ripresa dopo la pausa, minuti in più e fine posa', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    const timer = { label: '6.3 · 20 vol', totalSeconds: 1800, startedAt: Timestamp.now(), clientId: 'c1', createdBy: 'carla', createdAt: serverTimestamp() };
+    const ref = await assertSucceeds(addDoc(collection(db, 'salons/salonA/timers'), timer));
+    await assertSucceeds(updateDoc(ref, { pausedAt: Timestamp.now(), remainingSeconds: 30 }));
+    await assertSucceeds(updateDoc(ref, { startedAt: Timestamp.now(), pausedAt: null, remainingSeconds: null }));
+    await assertSucceeds(updateDoc(ref, { totalSeconds: 2100 }));
+    await assertFails(updateDoc(ref, { totalSeconds: 7500 }));
+    await assertFails(updateDoc(ref, { remainingSeconds: -5 }));
+    await assertFails(updateDoc(ref, { clientId: 'c2' }));
+    await assertFails(deleteDoc(doc(verified(env, 'bob').firestore(), ref.path)));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  test('timer: la cliente deve esistere nel salone, e solo i membri vedono i timer', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    const timer = { label: 'Servizio libero', totalSeconds: 900, startedAt: Timestamp.now(), createdBy: 'carla', createdAt: serverTimestamp() };
+    await assertSucceeds(addDoc(collection(db, 'salons/salonA/timers'), timer));
+    await assertFails(addDoc(collection(db, 'salons/salonA/timers'), { ...timer, clientId: 'inventata' }));
+    await assertFails(addDoc(collection(db, 'salons/salonA/timers'), { ...timer, totalSeconds: 30 }));
+    await assertFails(getDocs(collection(verified(env, 'bob').firestore(), 'salons/salonA/timers')));
+  });
 });
 
 describe('Profilo utente', () => {

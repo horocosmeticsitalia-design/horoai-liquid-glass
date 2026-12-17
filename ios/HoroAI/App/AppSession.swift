@@ -31,18 +31,25 @@ final class AppSession {
     let clientStore: (any ClientStore)?
     /// Ricette e formule del salone aperto.
     let formulaStore: (any FormulaStore)?
+    /// Timer di posa del salone aperto e notifiche di fine posa.
+    let timerStore: (any TimerStore)?
+    let posaNotifier: any PosaNotifying
     private var generation = 0
 
     init(
         auth: (any AuthService)?,
         salons: (any SalonService)?,
         clientStore: (any ClientStore)? = nil,
-        formulaStore: (any FormulaStore)? = nil
+        formulaStore: (any FormulaStore)? = nil,
+        timerStore: (any TimerStore)? = nil,
+        posaNotifier: any PosaNotifying = LocalPosaNotifier()
     ) {
         self.auth = auth
         self.salons = salons
         self.clientStore = clientStore
         self.formulaStore = formulaStore
+        self.timerStore = timerStore
+        self.posaNotifier = posaNotifier
         if auth == nil || salons == nil {
             state = .misconfigured
         }

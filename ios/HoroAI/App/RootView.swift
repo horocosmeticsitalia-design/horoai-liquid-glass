@@ -5,17 +5,20 @@ import SwiftUI
 struct RootView: View {
     @State private var clients: ClientsModel
     @State private var formulas: FormulasModel
+    @State private var timers: TimersModel
     @State private var chrome = ChromeState()
     @State private var selection: AppTab = .today
     @State private var isAssistantPresented = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(clients: ClientsModel, formulas: FormulasModel) {
+    init(clients: ClientsModel, formulas: FormulasModel, timers: TimersModel) {
         _clients = State(initialValue: clients)
         _formulas = State(initialValue: formulas)
+        _timers = State(initialValue: timers)
         #if DEBUG
         if let screen = UITestSession.screen {
-            _selection = State(initialValue: screen.hasPrefix("formula") || screen == "today" ? .today : .clients)
+            let onToday = screen.hasPrefix("formula") || screen.hasPrefix("freeService") || screen == "today" || screen == "timers"
+            _selection = State(initialValue: onToday ? .today : .clients)
         }
         #endif
     }
@@ -51,16 +54,20 @@ struct RootView: View {
             CreateFormulaView(request: request)
                 .environment(clients)
                 .environment(formulas)
+                .environment(timers)
         }
         .environment(clients)
         .environment(formulas)
+        .environment(timers)
         .environment(chrome)
         .tint(HoroColor.ink)
         .task {
             let toasts = clients
             formulas.notify = { [weak toasts] toast in toasts?.toast = toast }
+            timers.notify = { [weak toasts] toast in toasts?.toast = toast }
             clients.start()
             formulas.start()
+            timers.start()
             #if DEBUG
             openFormulaForScreenshots()
             #endif
@@ -123,7 +130,7 @@ private struct HidesTabBarModifier: ViewModifier {
 
 #if DEBUG
 #Preview {
-    RootView(clients: .preview(), formulas: .preview())
+    RootView(clients: .preview(), formulas: .preview(), timers: .preview())
         .environment(AppSession.preview())
 }
 #endif
