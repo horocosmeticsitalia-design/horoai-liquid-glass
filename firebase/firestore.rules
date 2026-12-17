@@ -132,6 +132,16 @@ service cloud.firestore {
         && data().createdAt == request.time;
     }
 
+    // ---------- Andamento: servizi di tutto il salone ----------
+
+    // Lettura dei servizi di tutte le clienti insieme (query "collection group").
+    // Si legge solo un servizio che porta il salonId di un salone di cui si è membri:
+    // le regole di scrittura qui sotto garantiscono che salonId sia quello del percorso.
+    // Solo lettura: scritture e modifiche passano dalle regole della singola cliente.
+    match /{path=**}/services/{serviceId} {
+      allow read: if isMember(resource.data.salonId);
+    }
+
     // ---------- Utenti ----------
 
     match /users/{userId} {
@@ -227,7 +237,8 @@ service cloud.firestore {
           allow read: if isMember(salonId);
           allow create: if isMember(salonId)
             && exists(/databases/$(database)/documents/salons/$(salonId)/clients/$(clientId))
-            && hasFields(['type', 'date', 'formula', 'createdBy', 'createdAt'], ['outcome', 'notes', 'updatedAt'])
+            && hasFields(['type', 'salonId', 'date', 'formula', 'createdBy', 'createdAt'], ['outcome', 'notes', 'updatedAt'])
+            && data().salonId == salonId
             && data().type in ['ritocco', 'colore', 'decolorazione', 'gloss', 'schiaritura', 'trattamento', 'altro']
             && data().date is timestamp
             && formula(data().formula)

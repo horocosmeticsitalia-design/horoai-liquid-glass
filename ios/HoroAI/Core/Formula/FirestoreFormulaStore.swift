@@ -69,6 +69,7 @@ final class FirestoreFormulaStore: FormulaStore {
         let batch = db.batch()
         batch.setData([
             "type": type.rawValue,
+            "salonId": salonID,
             "date": FieldValue.serverTimestamp(),
             "formula": Self.encode(formula),
             "createdBy": uid,

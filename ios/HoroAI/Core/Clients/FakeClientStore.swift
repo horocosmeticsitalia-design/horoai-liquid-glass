@@ -43,6 +43,18 @@ final class FakeClientStore: ClientStore, FormulaStore {
         return FakeToken {}
     }
 
+    func observeSalonServices(
+        salonID: String,
+        since: Date,
+        onChange: @escaping @MainActor @Sendable (Result<[ServiceActivity], DataError>) -> Void
+    ) -> any ListenerToken {
+        let list = services.flatMap { clientID, records in
+            records.map { ServiceActivity(id: $0.id, clientID: clientID, date: $0.date, tones: $0.colors) }
+        }
+        onChange(.success(list.filter { $0.date >= since }.sorted { $0.date < $1.date }))
+        return FakeToken {}
+    }
+
     func addClient(
         _ draft: ClientDraft,
         salonID: String,
@@ -246,6 +258,14 @@ extension FakeClientStore {
                 ServiceRecord(id: "s1", type: .touchUp, date: daysAgo(0), colors: ["6.3"], oxidantVol: 20, minutes: 30, outcome: nil, notes: nil),
                 ServiceRecord(id: "s2", type: .color, date: daysAgo(64), colors: ["6.3", "6.0"], oxidantVol: 20, minutes: 35, outcome: nil, notes: nil),
                 ServiceRecord(id: "s3", type: .gloss, date: daysAgo(120), colors: ["7.3"], oxidantVol: 10, minutes: 20, outcome: nil, notes: nil),
+            ],
+            "chiara": [
+                ServiceRecord(id: "s4", type: .color, date: daysAgo(1), colors: ["9.03"], oxidantVol: 30, minutes: 35, outcome: nil, notes: nil),
+                ServiceRecord(id: "s5", type: .gloss, date: daysAgo(2), colors: ["8.3"], oxidantVol: 10, minutes: 20, outcome: nil, notes: nil),
+            ],
+            "elena": [
+                ServiceRecord(id: "s6", type: .color, date: daysAgo(1), colors: ["6.0", "6.3"], oxidantVol: 20, minutes: 40, outcome: nil, notes: nil),
+                ServiceRecord(id: "s7", type: .touchUp, date: daysAgo(8), colors: ["6.3"], oxidantVol: 20, minutes: 30, outcome: nil, notes: nil),
             ],
         ]
     }

@@ -21,6 +21,13 @@ protocol ClientStore: AnyObject {
         onChange: @escaping @MainActor @Sendable (Result<[ServiceRecord], DataError>) -> Void
     ) -> any ListenerToken
 
+    /// Segue i servizi di tutto il salone da una data in poi, per Andamento.
+    func observeSalonServices(
+        salonID: String,
+        since: Date,
+        onChange: @escaping @MainActor @Sendable (Result<[ServiceActivity], DataError>) -> Void
+    ) -> any ListenerToken
+
     /// Crea la scheda e restituisce subito il suo codice: la scrittura parte anche senza rete.
     /// Se il server la rifiuta, la scheda sparisce dall'elenco e arriva `onRejected`.
     func addClient(
