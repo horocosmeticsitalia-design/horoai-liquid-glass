@@ -120,7 +120,7 @@ enum UITestSession {
                 salons: FakeSalonService(salons: ["uid-demo": "salon-demo"]),
                 clientStore: store,
                 formulaStore: store,
-                timerStore: FakeTimerStore(timers: (screen == "today" || screen.hasPrefix("timers")) ? FakeTimerStore.sampleTimers : []),
+                timerStore: FakeTimerStore(timers: (screen == "today" || screen?.hasPrefix("timers") == true) ? FakeTimerStore.sampleTimers : []),
                 posaNotifier: FakePosaNotifier()
             )
         default:
