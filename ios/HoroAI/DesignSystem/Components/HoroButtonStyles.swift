@@ -6,8 +6,10 @@ struct HoroGoldButtonStyle: ButtonStyle {
         configuration.label
             .font(HoroFont.button)
             .foregroundStyle(HoroColor.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
             .frame(maxWidth: .infinity, minHeight: HoroSize.control)
-            .padding(.horizontal, HoroSpacing.screen)
+            .padding(.horizontal, HoroSpacing.l)
             .background(HoroColor.goldMetal, in: .capsule)
             .shadow(color: HoroColor.gold.opacity(0.38), radius: 14, y: 12)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
