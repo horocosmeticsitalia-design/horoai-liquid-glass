@@ -35,7 +35,7 @@ export function validClient(uid, extra = {}) {
     lastName: 'Rinaldi',
     tone: '6.3',
     health: { roots: 88, lengths: 74, ends: 55 },
-    consents: { data: true, photos: true, updatedAt: Timestamp.now() },
+    consents: { data: true, photos: true, updatedAt: serverTimestamp() },
     createdBy: uid,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),

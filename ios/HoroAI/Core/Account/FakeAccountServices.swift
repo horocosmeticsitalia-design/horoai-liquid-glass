@@ -95,6 +95,16 @@ enum UITestSession {
         ProcessInfo.processInfo.arguments.contains("-HoroAIUITestSession")
     }
 
+    /// Schermata da aprire subito, per le foto di controllo:
+    /// `-HoroAIUITestScreen clients`, `client:giulia` oppure `newClient`.
+    static var screen: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-HoroAIUITestScreen"), arguments.indices.contains(index + 1) else {
+            return nil
+        }
+        return arguments[index + 1]
+    }
+
     static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppSession? {
         guard
             let index = arguments.firstIndex(of: "-HoroAIUITestSession"),
@@ -106,11 +116,21 @@ enum UITestSession {
             let user = AccountUser(uid: "uid-demo", email: "giulia@example.com", displayName: "Giulia", isEmailVerified: true)
             return AppSession(
                 auth: FakeAuthService(user: user),
-                salons: FakeSalonService(salons: ["uid-demo": "salon-demo"])
+                salons: FakeSalonService(salons: ["uid-demo": "salon-demo"]),
+                clientStore: FakeClientStore()
             )
         default:
-            return AppSession(auth: FakeAuthService(), salons: FakeSalonService())
+            return AppSession(auth: FakeAuthService(), salons: FakeSalonService(), clientStore: FakeClientStore(clients: []))
         }
+    }
+}
+
+extension ClientsModel {
+    /// Clienti finte per le anteprime di Xcode.
+    static func preview(clients: [Client] = FakeClientStore.sampleClients) -> ClientsModel {
+        let model = ClientsModel(store: FakeClientStore(clients: clients), salonID: "salon-demo", uid: "uid-demo")
+        model.start()
+        return model
     }
 }
 
@@ -120,7 +140,7 @@ extension AppSession {
         let user = signedIn
             ? AccountUser(uid: "uid-demo", email: "giulia@example.com", displayName: "Giulia", isEmailVerified: true)
             : nil
-        return AppSession(auth: FakeAuthService(user: user), salons: FakeSalonService())
+        return AppSession(auth: FakeAuthService(user: user), salons: FakeSalonService(), clientStore: FakeClientStore())
     }
 }
 #endif

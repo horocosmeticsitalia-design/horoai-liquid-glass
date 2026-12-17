@@ -37,8 +37,14 @@ enum HoroColor {
     static let statusGood = Color(hex: 0x22A05A)
     static let statusGoodText = Color(hex: 0x176E3C)
     static let statusWarn = Color(hex: 0xE39B1B)
+    static let statusWarnText = Color(hex: 0x8F5400)
     static let statusBad = Color(hex: 0xD9465E)
     static let statusBadText = Color(hex: 0xA8263C)
+
+    /// Fondo delle righe dentro le liste in vetro.
+    static let row = Color(hex: 0xFBFAF7, opacity: 0.97)
+    /// Fondi degli avatar delle clienti, a rotazione.
+    static let avatarFills: [Color] = [Color(hex: 0xF2E6CC), Color(hex: 0xD9F2EA), Color(hex: 0xFFE3D8)]
 
     /// Gradiente metallico del pulsante oro (135°).
     static let goldMetal = LinearGradient(

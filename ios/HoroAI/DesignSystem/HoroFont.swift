@@ -14,6 +14,10 @@ enum HoroFont {
     static let score = Font.custom(Tight.bold, size: 46, relativeTo: .largeTitle)
     /// Tempi di posa, sempre con cifre tabulari. 24 pt.
     static let metric = Font.custom(Tight.semibold, size: 24, relativeTo: .title2).monospacedDigit()
+    /// Nome nella scheda cliente. 28 pt.
+    static let pageTitle = Font.custom(Tight.bold, size: 28, relativeTo: .title)
+    /// Iniziali nell'avatar grande. 30 pt.
+    static let avatarLarge = Font.custom(Sans.semibold, size: 30, relativeTo: .title)
     /// Titoli di sezione. 21 pt.
     static let sectionTitle = Font.custom(Tight.bold, size: 21, relativeTo: .title2)
     /// Titolo dentro una card. 18 pt.
@@ -27,6 +31,10 @@ enum HoroFont {
 
     /// Nome della cliente, titoli di riga. 17 pt.
     static let rowTitle = Font.custom(Sans.semibold, size: 17, relativeTo: .body)
+    /// Nome nelle righe delle liste. 16 pt.
+    static let listTitle = Font.custom(Sans.semibold, size: 16, relativeTo: .body)
+    /// Campi dei moduli. 17 pt.
+    static let input = Font.custom(Sans.regular, size: 17, relativeTo: .body)
     /// Pulsanti. 16 pt.
     static let button = Font.custom(Sans.semibold, size: 16, relativeTo: .body)
     /// Data in testata e link di sezione. 15 pt.
@@ -50,6 +58,8 @@ enum HoroFont {
         static let score: CGFloat = -1.38
         static let metric: CGFloat = -0.48
         static let sectionTitle: CGFloat = -0.21
+        static let pageTitle: CGFloat = -0.56
+        static let eyebrow: CGFloat = 0.72
     }
 
     /// Nomi PostScript dei file in `Resources/Fonts`.

@@ -43,8 +43,8 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 
 - [x] Firebase Authentication: solo email e password, protezione dall'enumerazione delle email, regole della password (almeno 8 caratteri, minuscola e numero)
 - [x] App iPhone registrata in HoroAI-2 (file `GoogleService-Info.plist` solo sul Mac, mai su GitHub)
-- [ ] Schermate di accesso: Avvio, Benvenuto, Accedi, Crea account, Conferma email, Recupera l'accesso
-- [ ] Configura il salone (passo 1): crea salone e titolare in un'unica scrittura
+- [x] Schermate di accesso: Avvio, Benvenuto, Accedi, Crea account, Conferma email, Recupera l'accesso
+- [x] Configura il salone (passo 1): crea salone e titolare in un'unica scrittura
 - [ ] Accedi con Apple
 - [ ] Face ID per riaprire l'app
 - [ ] Invito dei collaboratori
@@ -53,7 +53,7 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 ## Tappa 5 · Schermate
 
 - [ ] Oggi (identica alla Home approvata)
-- [ ] Clienti e scheda cliente
+- [ ] Clienti e scheda cliente (elenco, ricerca, filtri, da richiamare, nuovo cliente con consensi, scheda con salute e storico)
 - [ ] Crea formula
 - [ ] Timer di posa (con notifiche)
 - [ ] Andamento, Profilo
