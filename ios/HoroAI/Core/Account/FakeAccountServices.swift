@@ -129,7 +129,8 @@ enum UITestSession {
                 clientStore: store,
                 formulaStore: store,
                 timerStore: FakeTimerStore(timers: (screen == "today" || screen?.hasPrefix("timers") == true) ? FakeTimerStore.sampleTimers : []),
-                posaNotifier: FakePosaNotifier()
+                posaNotifier: FakePosaNotifier(),
+                assistant: FakeAssistantService()
             )
         default:
             let store = FakeClientStore(clients: [], recipes: [])
@@ -139,7 +140,8 @@ enum UITestSession {
                 clientStore: store,
                 formulaStore: store,
                 timerStore: FakeTimerStore(),
-                posaNotifier: FakePosaNotifier()
+                posaNotifier: FakePosaNotifier(),
+                assistant: FakeAssistantService()
             )
         }
     }
@@ -185,7 +187,8 @@ extension AppSession {
             clientStore: store,
             formulaStore: store,
             timerStore: FakeTimerStore(timers: FakeTimerStore.sampleTimers),
-            posaNotifier: FakePosaNotifier()
+            posaNotifier: FakePosaNotifier(),
+            assistant: FakeAssistantService()
         )
     }
 }

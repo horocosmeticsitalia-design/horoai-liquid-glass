@@ -27,6 +27,8 @@ Questo documento è una base tecnica, non una consulenza legale: prima del lanci
 | Nome nel profilo, salone di appartenenza | Utente (colorista) | Mostrare chi sei e aprire il tuo salone all'avvio | Personale | Firestore `users/{uid}` | No |
 | Nome del salone, modo di lavorare (da soli / squadra) | Salone | Configurare l'app per il salone | Aziendale | Firestore `salons/{id}` | No |
 | Ruolo di lavoro (titolare, colorista, collaboratore) | Utente (colorista) | Adattare l'app al lavoro di ognuno | Personale | Firestore `salons/{id}/members/{uid}` | No |
+| Domande a Horo AI e risposte | Utente (colorista) | Consigli su formule e trattamenti. La conversazione vive solo sul telefono finché Horo AI è aperto: il server non la salva | Tecnico (il colorista non deve scriverci dati personali) | Non salvate | Sì, è la domanda stessa |
+| Contatore delle domande di oggi | Utente (colorista) | Limite di 30 domande al giorno. Lo legge e lo scrive solo il server | Tecnico | Firestore `aiUsage/{uid}` | No |
 
 Le note su allergie e cute possono rientrare tra i dati relativi alla salute (art. 9 GDPR). Vanno raccolte solo se servono alla sicurezza del servizio, con consenso, e mai inviate all'AI.
 
@@ -37,3 +39,12 @@ Le note su allergie e cute possono rientrare tra i dati relativi alla salute (ar
 - **Conservazione:** clienti senza servizi da 24 mesi vengono segnalate al salone per la cancellazione.
 - **Diritti delle clienti:** dalla scheda cliente il salone può esportare (PDF/JSON) e cancellare tutti i dati, foto comprese.
 - **Chiusura del salone:** cancellazione completa di tutti i dati entro 30 giorni dalla richiesta.
+
+## Horo AI (assistente)
+
+- L'app non parla mai direttamente con il fornitore AI: manda la domanda alla funzione `askHoroAI` in Belgio (`europe-west1`), che controlla chi sei, il salone e il limite di 30 domande al giorno, poi chiede ad Anthropic (modello Claude Opus 5.5).
+- Arrivano all'AI solo: la domanda del colorista, le ultime domande e risposte della stessa conversazione, e della cliente aperta il tono di base e le percentuali di salute. Mai nome, telefono, note, foto o codici della cliente.
+- La funzione rifiuta le domande che contengono un'email o un numero di telefono. Il colorista viene avvisato di non scrivere nomi.
+- Nei log del server finiscono solo numeri tecnici (modello usato, token): mai la domanda, la risposta o chi l'ha fatta.
+- **Regione dell'elaborazione AI:** i dati restano in UE in Firebase, ma Anthropic elabora la richiesta sui propri server (elaborazione globale, oggi non esiste un'opzione solo UE). È un trasferimento extra UE: va coperto dal DPA con Anthropic (clausole contrattuali standard) ed elencato nell'informativa. Da verificare con il consulente privacy prima del lancio, insieme ai tempi di conservazione di Anthropic.
+- Se Claude Opus 5.5 non è disponibile, Anthropic risponde con il suo modello di riserva consigliato (stesse regole sui dati).

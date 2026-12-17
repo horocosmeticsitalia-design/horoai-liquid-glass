@@ -33,6 +33,14 @@ describe('Accesso senza identità valida', () => {
     await assertFails(setDoc(doc(db, 'limitiUtente/alice'), { totale: 0 }));
     await assertFails(getDoc(doc(db, 'limitiGlobali/oggi')));
   });
+
+  test('il contatore delle domande a Horo AI lo scrive solo il server', async () => {
+    const db = verified(env, 'alice').firestore();
+    await assertFails(getDoc(doc(db, 'aiUsage/alice')));
+    await assertFails(setDoc(doc(db, 'aiUsage/alice'), { day: '2026-12-17', count: 0 }));
+    await assertFails(deleteDoc(doc(db, 'aiUsage/alice')));
+    await assertFails(getDoc(doc(db, 'aiUsage/bob')));
+  });
 });
 
 describe('Creazione del salone', () => {

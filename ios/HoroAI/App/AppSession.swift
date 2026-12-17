@@ -34,6 +34,8 @@ final class AppSession {
     /// Timer di posa del salone aperto e notifiche di fine posa.
     let timerStore: (any TimerStore)?
     let posaNotifier: any PosaNotifying
+    /// Collegamento al server di Horo AI.
+    let assistant: (any AssistantService)?
     private var generation = 0
 
     init(
@@ -42,7 +44,8 @@ final class AppSession {
         clientStore: (any ClientStore)? = nil,
         formulaStore: (any FormulaStore)? = nil,
         timerStore: (any TimerStore)? = nil,
-        posaNotifier: any PosaNotifying = LocalPosaNotifier()
+        posaNotifier: any PosaNotifying = LocalPosaNotifier(),
+        assistant: (any AssistantService)? = nil
     ) {
         self.auth = auth
         self.salons = salons
@@ -50,6 +53,7 @@ final class AppSession {
         self.formulaStore = formulaStore
         self.timerStore = timerStore
         self.posaNotifier = posaNotifier
+        self.assistant = assistant
         if auth == nil || salons == nil {
             state = .misconfigured
         }

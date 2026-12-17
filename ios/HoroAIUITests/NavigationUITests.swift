@@ -33,7 +33,7 @@ final class NavigationUITests: XCTestCase {
         let app = launch(session: "ready")
 
         app.buttons["Chiedi a Horo AI"].tap()
-        XCTAssertTrue(app.navigationBars["Horo AI"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Horo AI"].waitForExistence(timeout: 5))
 
         app.buttons["Chiudi Horo AI"].tap()
         XCTAssertTrue(app.staticTexts["In posa ora"].waitForExistence(timeout: 5))

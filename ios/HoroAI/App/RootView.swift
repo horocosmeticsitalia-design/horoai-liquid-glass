@@ -8,6 +8,7 @@ struct RootView: View {
     @State private var timers: TimersModel
     @State private var chrome = ChromeState()
     @State private var selection: AppTab = .today
+    @Environment(AppSession.self) private var session
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(clients: ClientsModel, formulas: FormulasModel, timers: TimersModel) {
@@ -33,7 +34,7 @@ struct RootView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !chrome.hidesTabBar {
                 HoroTabBar(selection: $selection) {
-                    chrome.isAssistantPresented = true
+                    chrome.openAssistant()
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -46,8 +47,15 @@ struct RootView: View {
                     .padding(.bottom, chrome.hidesTabBar ? HoroSpacing.l : 88)
             }
         }
-        .sheet(isPresented: $chrome.isAssistantPresented) {
-            AssistantView()
+        .sheet(isPresented: $chrome.isAssistantPresented, onDismiss: { chrome.assistantClientID = nil }) {
+            AssistantView(
+                model: AssistantModel(
+                    service: session.assistant,
+                    salonID: clients.salonID,
+                    client: chrome.assistantClientID.flatMap { clients.client(id: $0) }
+                ),
+                userFirstName: session.user?.displayName.split(separator: " ").first.map(String.init)
+            )
         }
         .fullScreenCover(item: $chrome.formulaRequest) { request in
             CreateFormulaView(request: request)
@@ -80,6 +88,8 @@ struct RootView: View {
         case "formula": chrome.formulaRequest = FormulaRequest()
         case "formula:giulia": chrome.formulaRequest = FormulaRequest(clientID: "giulia")
         case "formula:proposal": chrome.formulaRequest = FormulaRequest(clientID: "chiara", targetTone: "8.3")
+        case "assistant": chrome.openAssistant()
+        case "assistant:giulia": chrome.openAssistant(clientID: "giulia")
         default: break
         }
     }
@@ -105,8 +115,15 @@ final class ChromeState {
     var formulaRequest: FormulaRequest?
     /// Se vero, si apre Horo AI (dalla stella o da "Chiedi" nella scheda cliente).
     var isAssistantPresented = false
+    /// La cliente da cui si è aperto Horo AI: ne partono solo tono e salute.
+    var assistantClientID: String?
 
     var hidesTabBar: Bool { hiders > 0 }
+
+    func openAssistant(clientID: String? = nil) {
+        assistantClientID = clientID
+        isAssistantPresented = true
+    }
 
     func hideTabBar() { hiders += 1 }
     func showTabBar() { hiders = max(0, hiders - 1) }

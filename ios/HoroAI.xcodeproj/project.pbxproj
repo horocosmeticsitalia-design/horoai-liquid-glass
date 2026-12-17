@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000701 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000801 /* FirebaseAuth */; };
 		A10000000000000000000702 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000802 /* FirebaseFirestore */; };
+		A10000000000000000000703 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000803 /* FirebaseFunctions */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,6 +61,7 @@
 			files = (
 				A10000000000000000000701 /* FirebaseAuth in Frameworks */,
 				A10000000000000000000702 /* FirebaseFirestore in Frameworks */,
+				A10000000000000000000703 /* FirebaseFunctions in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -131,6 +133,7 @@
 			packageProductDependencies = (
 				A10000000000000000000801 /* FirebaseAuth */,
 				A10000000000000000000802 /* FirebaseFirestore */,
+				A10000000000000000000803 /* FirebaseFunctions */,
 			);
 			productName = HoroAI;
 			productReference = A10000000000000000000201 /* HoroAI.app */;
@@ -604,6 +607,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000901 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
+		};
+		A10000000000000000000803 /* FirebaseFunctions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000901 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFunctions;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
