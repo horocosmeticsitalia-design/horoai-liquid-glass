@@ -20,6 +20,7 @@ Questo documento è una base tecnica, non una consulenza legale: prima del lanci
 | Foto | Cliente | Storico del risultato | Personale (biometrico se viso) | Storage | No, salvo consenso esplicito |
 | Consensi | Cliente | Prova del consenso (trattamento dei dati obbligatorio per creare la scheda, foto facoltativo, con data del cambio) | Personale | Firestore | No |
 | Ricette del salone (nome, toni, grammi, ossidante, minuti) | Salone | Riusare le formule che funzionano | Tecnico | Firestore `salons/{id}/recipes` | Sì |
+| Andamento (servizi per giorno, toni più usati, salute media) | Salone | Vedere come va il lavoro. Si calcola sul telefono dai servizi già salvati; ogni servizio porta il codice del salone (`salonId`) perché le regole possano verificare chi lo legge | Tecnico | Calcolato, non salvato | No |
 | Timer di posa (etichetta tecnica, durata, inizio, pausa, cliente collegata) | Salone | Seguire le pose in corso; si cancella a posa chiusa | Tecnico | Firestore `salons/{id}/timers` | No |
 | Da richiamare (sì/no) | Cliente | Ricordare al salone chi richiamare | Personale | Firestore | No |
 | Email, nome | Utente (colorista) | Accesso | Personale | Authentication | No |

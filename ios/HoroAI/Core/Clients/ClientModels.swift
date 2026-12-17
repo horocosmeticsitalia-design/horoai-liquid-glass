@@ -143,6 +143,14 @@ struct ServiceRecord: Identifiable, Equatable, Sendable {
     }
 }
 
+/// Un servizio visto da Andamento: quando, per chi e con quali toni. Niente note.
+struct SalonService: Identifiable, Equatable, Sendable {
+    let id: String
+    let clientID: String
+    let date: Date
+    let tones: [String]
+}
+
 enum ServiceType: String, CaseIterable, Sendable {
     case touchUp = "ritocco"
     case color = "colore"

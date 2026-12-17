@@ -55,6 +55,30 @@ final class FirestoreClientStore: ClientStore {
         return FirestoreListenerToken(registration)
     }
 
+    func observeSalonServices(
+        salonID: String,
+        since: Date,
+        onChange: @escaping @MainActor @Sendable (Result<[SalonService], DataError>) -> Void
+    ) -> any ListenerToken {
+        // Tutti i servizi del salone: le regole lasciano leggere solo quelli
+        // con il salonId di un salone di cui si è membri.
+        let query = db.collectionGroup("services")
+            .whereField("salonId", isEqualTo: salonID)
+            .whereField("date", isGreaterThanOrEqualTo: Timestamp(date: since))
+            .order(by: "date")
+            .limit(to: 500)
+        let registration = query.addSnapshotListener { snapshot, error in
+            let result: Result<[SalonService], DataError>
+            if let error {
+                result = .failure(FirestoreErrors.map(error))
+            } else {
+                result = .success(snapshot?.documents.compactMap(Self.salonService) ?? [])
+            }
+            MainActor.assumeIsolated { onChange(result) }
+        }
+        return FirestoreListenerToken(registration)
+    }
+
     func addClient(
         _ draft: ClientDraft,
         salonID: String,
@@ -150,6 +174,17 @@ final class FirestoreClientStore: ClientStore {
             let ends = map["ends"] as? Int
         else { return nil }
         return HairHealth(roots: roots, lengths: lengths, ends: ends)
+    }
+
+    nonisolated private static func salonService(_ document: QueryDocumentSnapshot) -> SalonService? {
+        let data = document.data(with: .estimate)
+        guard
+            let clientID = document.reference.parent.parent?.documentID,
+            let date = (data["date"] as? Timestamp)?.dateValue(),
+            let formula = data["formula"] as? [String: Any]
+        else { return nil }
+        let tones = (formula["colors"] as? [Any] ?? []).compactMap { ($0 as? [String: Any])?["tone"] as? String }
+        return SalonService(id: document.documentID, clientID: clientID, date: date, tones: tones)
     }
 
     nonisolated private static func service(_ document: QueryDocumentSnapshot) -> ServiceRecord? {

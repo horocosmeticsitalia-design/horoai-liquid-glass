@@ -17,7 +17,7 @@ struct RootView: View {
         #if DEBUG
         if let screen = UITestSession.screen {
             let onToday = screen.hasPrefix("formula") || screen.hasPrefix("freeService") || screen == "today" || screen.hasPrefix("timers")
-            _selection = State(initialValue: onToday ? .today : .clients)
+            _selection = State(initialValue: screen == "trends" ? .trends : onToday ? .today : .clients)
         }
         #endif
     }

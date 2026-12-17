@@ -2,7 +2,7 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch,
+  addDoc, collection, collectionGroup, deleteDoc, orderBy, query, where, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import {
   createEnv, createSalonBatch, seedSalon, validClient, validFormula, verified,
@@ -197,7 +197,7 @@ describe('Schede clienti', () => {
     const client = doc(db, 'salons/salonA/clients/c1');
     const batch = writeBatch(db);
     batch.set(doc(collection(client, 'services')), {
-      type: 'colore', date: serverTimestamp(), createdBy: 'carla', createdAt: serverTimestamp(),
+      type: 'colore', salonId: 'salonA', date: serverTimestamp(), createdBy: 'carla', createdAt: serverTimestamp(),
       formula: { colors: [{ tone: '8.3', grams: 20 }, { tone: '8.0', grams: 20 }], oxidantVol: 30, oxidantGrams: 60, minutes: 40 },
     });
     batch.update(client, { tone: '8.3', lastServiceAt: serverTimestamp(), updatedAt: serverTimestamp() });
@@ -205,7 +205,7 @@ describe('Schede clienti', () => {
 
     const bad = writeBatch(db);
     bad.set(doc(collection(client, 'services')), {
-      type: 'colore', date: serverTimestamp(), createdBy: 'carla', createdAt: serverTimestamp(),
+      type: 'colore', salonId: 'salonA', date: serverTimestamp(), createdBy: 'carla', createdAt: serverTimestamp(),
       formula: { colors: ['8.3'], oxidantVol: 30, oxidantGrams: 60, minutes: 40 },
     });
     bad.update(client, { tone: '8.3', lastServiceAt: serverTimestamp(), updatedAt: serverTimestamp() });
@@ -243,7 +243,7 @@ describe('Schede clienti', () => {
 
 describe('Storico servizi', () => {
   const service = (uid, extra = {}) => ({
-    type: 'ritocco', date: Timestamp.now(), formula: validFormula(),
+    type: 'ritocco', salonId: 'salonA', date: Timestamp.now(), formula: validFormula(),
     createdBy: uid, createdAt: serverTimestamp(), ...extra,
   });
 
@@ -297,6 +297,39 @@ describe('Storico servizi', () => {
   test('un estraneo non legge lo storico', async () => {
     await seedSalon(env);
     await assertFails(getDocs(collection(verified(env, 'bob').firestore(), 'salons/salonA/clients/c1/services')));
+  });
+
+  test('un servizio deve dichiarare il salone del suo percorso', async () => {
+    await seedSalon(env);
+    await seedSalon(env, { salonId: 'salonB', owner: 'bob', staff: null, client: 'c9' });
+    const db = verified(env, 'carla').firestore();
+    const services = collection(db, 'salons/salonA/clients/c1/services');
+    const { salonId, ...withoutSalon } = service('carla');
+    await assertFails(addDoc(services, withoutSalon));
+    await assertFails(addDoc(services, service('carla', { salonId: 'salonB' })));
+    await assertFails(addDoc(services, service('carla', { salonId: 42 })));
+  });
+
+  test('Andamento: si leggono i servizi di tutto il proprio salone, mai quelli degli altri', async () => {
+    await seedSalon(env);
+    await seedSalon(env, { salonId: 'salonB', owner: 'bob', staff: null, client: 'c9' });
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      await setDoc(doc(admin, 'salons/salonA/clients/c1/services/s1'), service('carla'));
+      await setDoc(doc(admin, 'salons/salonB/clients/c9/services/s9'), service('bob', { salonId: 'salonB' }));
+    });
+    const sinceMonday = Timestamp.fromMillis(Date.now() - 7 * 86400000);
+    const forSalon = (db, id) => query(collectionGroup(db, 'services'), where('salonId', '==', id), where('date', '>=', sinceMonday), orderBy('date'));
+
+    const carla = verified(env, 'carla').firestore();
+    const mine = await assertSucceeds(getDocs(forSalon(carla, 'salonA')));
+    if (mine.size !== 1) throw new Error(`attesi 1 servizio, trovati ${mine.size}`);
+    await assertFails(getDocs(forSalon(carla, 'salonB')));
+    await assertFails(getDocs(query(collectionGroup(carla, 'services'))));
+    await assertFails(getDoc(doc(carla, 'salons/salonB/clients/c9/services/s9')));
+
+    await assertFails(getDocs(forSalon(env.unauthenticatedContext().firestore(), 'salonA')));
+    await assertFails(getDocs(forSalon(verified(env, 'mallory').firestore(), 'salonA')));
   });
 });
 
