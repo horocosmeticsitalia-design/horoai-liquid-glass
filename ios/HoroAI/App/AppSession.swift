@@ -146,6 +146,12 @@ final class AppSession {
         state = .ready(salonID: salonID)
     }
 
+    /// Il salone aperto, per il Profilo. Nil se non si è ancora dentro un salone.
+    func salonProfile() async throws(AccountError) -> SalonProfile? {
+        guard case .ready(let salonID) = state, let user, let salons else { return nil }
+        return try await salons.salonProfile(salonID: salonID, uid: user.uid)
+    }
+
     func signOut() {
         auth?.signOut()
         generation += 1

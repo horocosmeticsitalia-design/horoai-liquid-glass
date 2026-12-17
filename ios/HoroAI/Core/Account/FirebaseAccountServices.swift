@@ -201,6 +201,24 @@ final class FirestoreSalonService: SalonService {
         }
     }
 
+    func salonProfile(salonID: String, uid: String) async throws(AccountError) -> SalonProfile {
+        do {
+            let salon = db.collection("salons").document(salonID)
+            let salonData = try await salon.getDocument()
+            let memberData = try await salon.collection("members").document(uid).getDocument()
+            guard
+                let name = salonData.get("name") as? String,
+                let workMode = (salonData.get("workMode") as? String).flatMap(WorkMode.init(rawValue:)),
+                let jobRole = (memberData.get("jobRole") as? String).flatMap(JobRole.init(rawValue:))
+            else { throw AccountError.unknown }
+            return SalonProfile(name: name, workMode: workMode, jobRole: jobRole, isOwner: memberData.get("role") as? String == "owner")
+        } catch let error as AccountError {
+            throw error
+        } catch {
+            throw FirebaseErrorMapper.map(error)
+        }
+    }
+
     func createSalon(
         name: String,
         jobRole: JobRole,
