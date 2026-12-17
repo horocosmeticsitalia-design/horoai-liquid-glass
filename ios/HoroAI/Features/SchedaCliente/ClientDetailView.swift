@@ -6,6 +6,8 @@ struct ClientDetailView: View {
 
     @Environment(ClientsModel.self) private var model
     @State private var history = ServiceHistory()
+    /// Il nome in alto compare solo quando quello grande è uscito dallo schermo.
+    @State private var showsBarTitle = false
 
     private var services: [ServiceRecord] { history.services }
     private var servicesError: DataError? { history.error }
@@ -15,7 +17,7 @@ struct ClientDetailView: View {
         Group {
             if let client = model.client(id: clientID) {
                 content(client)
-                    .navigationTitle(client.fullName)
+                    .navigationTitle(showsBarTitle ? client.fullName : "")
             } else {
                 EmptyStateCard(
                     systemImage: "person.crop.circle.badge.questionmark",
@@ -44,6 +46,11 @@ struct ClientDetailView: View {
             .padding(.horizontal, HoroSpacing.screen)
             .padding(.top, HoroSpacing.m)
             .padding(.bottom, HoroSpacing.section * 2)
+        }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 170
+        } action: { _, isPastName in
+            withAnimation(.easeInOut(duration: 0.2)) { showsBarTitle = isPastName }
         }
     }
 
