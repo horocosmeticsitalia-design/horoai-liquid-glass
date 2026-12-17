@@ -54,14 +54,15 @@ struct AssistantTests {
         let service = FakeAssistantService()
         service.delay = .zero
         let model = AssistantModel(service: service, salonID: "salon-demo", client: nil)
-        for question in ["Prima", "Seconda", "Terza", "Quarta", "Quinta"] {
+        for question in ["Prima", "Seconda", "Terza", "Quarta", "Quinta", "Sesta"] {
             model.draft = question
             model.send()
             while model.isWaiting { await Task.yield() }
         }
         let last = service.requests.last
-        #expect(last?.message == "Quinta")
+        #expect(last?.message == "Sesta")
         #expect(last?.history.count == 8)
+        // Cinque coppie complete, ne partono solo le ultime quattro: la prima resta sul telefono.
         #expect(last?.history.first == AssistantTurn(role: .user, text: "Seconda"))
         #expect(last?.history.map(\.role) == [.user, .assistant, .user, .assistant, .user, .assistant, .user, .assistant])
     }
