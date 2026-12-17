@@ -33,7 +33,13 @@ final class ProfileUITests: XCTestCase {
         XCTAssertTrue(signOut.waitForExistence(timeout: 5))
         signOut.tap()
         XCTAssertTrue(app.staticTexts["Vuoi uscire dall'account?"].waitForExistence(timeout: 5), "Si chiede conferma prima di uscire")
-        app.buttons["Annulla"].tap()
+        // Su iOS 26 la conferma si chiude toccando fuori: "Annulla" può non comparire.
+        let cancel = app.buttons["Annulla"]
+        if cancel.exists {
+            cancel.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        }
         XCTAssertTrue(element(in: app, containing: "Salone Aurora").waitForExistence(timeout: 5))
     }
 }
