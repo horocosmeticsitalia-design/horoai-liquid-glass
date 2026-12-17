@@ -46,10 +46,10 @@ final class FakeClientStore: ClientStore, FormulaStore {
     func observeSalonServices(
         salonID: String,
         since: Date,
-        onChange: @escaping @MainActor @Sendable (Result<[SalonService], DataError>) -> Void
+        onChange: @escaping @MainActor @Sendable (Result<[ServiceActivity], DataError>) -> Void
     ) -> any ListenerToken {
         let list = services.flatMap { clientID, records in
-            records.map { SalonService(id: $0.id, clientID: clientID, date: $0.date, tones: $0.colors) }
+            records.map { ServiceActivity(id: $0.id, clientID: clientID, date: $0.date, tones: $0.colors) }
         }
         onChange(.success(list.filter { $0.date >= since }.sorted { $0.date < $1.date }))
         return FakeToken {}

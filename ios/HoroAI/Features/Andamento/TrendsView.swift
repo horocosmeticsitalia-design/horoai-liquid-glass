@@ -62,7 +62,7 @@ struct TrendsView: View {
 /// Servizi del salone da seguire mentre Andamento è aperto.
 @Observable
 final class SalonActivity {
-    private(set) var services: [SalonService] = []
+    private(set) var services: [ServiceActivity] = []
     private(set) var error: DataError?
     @ObservationIgnored private var token: (any ListenerToken)?
 

@@ -47,13 +47,13 @@ enum TrendsSummary {
         calendar.dateInterval(of: period == .week ? .weekOfYear : .month, for: now)
     }
 
-    static func services(_ services: [SalonService], in period: Period, now: Date, calendar: Calendar = TodaySummary.italianCalendar) -> [SalonService] {
+    static func services(_ services: [ServiceActivity], in period: Period, now: Date, calendar: Calendar = TodaySummary.italianCalendar) -> [ServiceActivity] {
         guard let interval = interval(period, now: now, calendar: calendar) else { return [] }
         return services.filter { interval.contains($0.date) && $0.date <= now }
     }
 
     /// Settimana: un giorno per colonna. Mese: una colonna per settimana del mese.
-    static func bars(_ services: [SalonService], period: Period, now: Date, calendar: Calendar = TodaySummary.italianCalendar) -> [Bar] {
+    static func bars(_ services: [ServiceActivity], period: Period, now: Date, calendar: Calendar = TodaySummary.italianCalendar) -> [Bar] {
         let today = calendar.startOfDay(for: now)
         switch period {
         case .week:
@@ -101,7 +101,7 @@ enum TrendsSummary {
     }
 
     /// I toni che compaiono in più servizi: ogni servizio conta una volta per tono.
-    static func topTones(_ services: [SalonService], limit: Int = 4) -> [ToneCount] {
+    static func topTones(_ services: [ServiceActivity], limit: Int = 4) -> [ToneCount] {
         var counts: [String: Int] = [:]
         for service in services {
             for tone in Set(service.tones) {

@@ -25,7 +25,7 @@ protocol ClientStore: AnyObject {
     func observeSalonServices(
         salonID: String,
         since: Date,
-        onChange: @escaping @MainActor @Sendable (Result<[SalonService], DataError>) -> Void
+        onChange: @escaping @MainActor @Sendable (Result<[ServiceActivity], DataError>) -> Void
     ) -> any ListenerToken
 
     /// Crea la scheda e restituisce subito il suo codice: la scrittura parte anche senza rete.

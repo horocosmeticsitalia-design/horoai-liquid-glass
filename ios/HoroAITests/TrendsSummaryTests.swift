@@ -16,8 +16,8 @@ struct TrendsSummaryTests {
         calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour)) ?? .distantPast
     }
 
-    private func service(_ id: String, _ date: Date, client: String = "c1", tones: [String] = ["6.3"]) -> SalonService {
-        SalonService(id: id, clientID: client, date: date, tones: tones)
+    private func service(_ id: String, _ date: Date, client: String = "c1", tones: [String] = ["6.3"]) -> ServiceActivity {
+        ServiceActivity(id: id, clientID: client, date: date, tones: tones)
     }
 
     @Test func startsFromTheEarlierBetweenWeekAndMonth() {

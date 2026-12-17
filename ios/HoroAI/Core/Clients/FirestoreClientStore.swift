@@ -58,7 +58,7 @@ final class FirestoreClientStore: ClientStore {
     func observeSalonServices(
         salonID: String,
         since: Date,
-        onChange: @escaping @MainActor @Sendable (Result<[SalonService], DataError>) -> Void
+        onChange: @escaping @MainActor @Sendable (Result<[ServiceActivity], DataError>) -> Void
     ) -> any ListenerToken {
         // Tutti i servizi del salone: le regole lasciano leggere solo quelli
         // con il salonId di un salone di cui si è membri.
@@ -68,7 +68,7 @@ final class FirestoreClientStore: ClientStore {
             .order(by: "date")
             .limit(to: 500)
         let registration = query.addSnapshotListener { snapshot, error in
-            let result: Result<[SalonService], DataError>
+            let result: Result<[ServiceActivity], DataError>
             if let error {
                 result = .failure(FirestoreErrors.map(error))
             } else {
@@ -176,7 +176,7 @@ final class FirestoreClientStore: ClientStore {
         return HairHealth(roots: roots, lengths: lengths, ends: ends)
     }
 
-    nonisolated private static func salonService(_ document: QueryDocumentSnapshot) -> SalonService? {
+    nonisolated private static func salonService(_ document: QueryDocumentSnapshot) -> ServiceActivity? {
         let data = document.data(with: .estimate)
         guard
             let clientID = document.reference.parent.parent?.documentID,
@@ -184,7 +184,7 @@ final class FirestoreClientStore: ClientStore {
             let formula = data["formula"] as? [String: Any]
         else { return nil }
         let tones = (formula["colors"] as? [Any] ?? []).compactMap { ($0 as? [String: Any])?["tone"] as? String }
-        return SalonService(id: document.documentID, clientID: clientID, date: date, tones: tones)
+        return ServiceActivity(id: document.documentID, clientID: clientID, date: date, tones: tones)
     }
 
     nonisolated private static func service(_ document: QueryDocumentSnapshot) -> ServiceRecord? {
