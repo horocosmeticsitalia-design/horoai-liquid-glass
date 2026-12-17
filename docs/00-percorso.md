@@ -52,7 +52,7 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 
 ## Tappa 5 · Schermate
 
-- [ ] Oggi (identica alla Home approvata)
+- [ ] Oggi (identica alla Home approvata): Clienti di oggi a pagine con la salute del capello, In posa ora compatta con Tutti i timer, La tua settimana, Horo AI sta imparando, Le tue ricette; nella scheda cliente Servizio, Formula, Chiedi
 - [ ] Clienti e scheda cliente (elenco, ricerca, filtri, da richiamare, nuovo cliente con consensi, scheda con salute e storico)
 - [ ] Crea formula (cliente, tono di arrivo, proposta di partenza con regole fisse, salvataggio nella scheda) e Le tue ricette in Oggi
 - [ ] Timer di posa (In posa ora in Oggi, Servizio libero, Avvia posa dalla proposta, pausa, +5 min, notifiche locali senza nome della cliente)

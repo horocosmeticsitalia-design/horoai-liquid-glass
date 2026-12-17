@@ -67,7 +67,13 @@ final class FormulaUITests: XCTestCase {
         while back.exists { back.tap() }
         app.buttons["Chiudi"].firstMatch.tap()
 
+        // Le ricette sono in fondo a Oggi: si scorre finché compaiono.
         let recipe = button(in: app, startingWith: "Biondo miele")
+        var swipes = 0
+        while !recipe.isHittable && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
         XCTAssertTrue(recipe.waitForExistence(timeout: 5))
         recipe.tap()
         let use = app.buttons["Usa in una formula"]

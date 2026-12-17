@@ -31,6 +31,17 @@ struct PosaTimer: Identifiable, Equatable, Sendable {
         remaining(at: now) == 0
     }
 
+    /// Secondi passati dalla fine della posa (0 se non è finita o è in pausa).
+    func overtime(at now: Date) -> Int {
+        guard let endDate, now > endDate else { return 0 }
+        return Int(now.timeIntervalSince(endDate).rounded(.down))
+    }
+
+    /// Ultimi cinque minuti: l'anello diventa oro.
+    func isAlmostDone(at now: Date) -> Bool {
+        !isPaused && (1..<300).contains(remaining(at: now))
+    }
+
     /// Avanzamento da 0 (appena partito) a 1 (finito).
     func progress(at now: Date) -> Double {
         guard totalSeconds > 0 else { return 1 }

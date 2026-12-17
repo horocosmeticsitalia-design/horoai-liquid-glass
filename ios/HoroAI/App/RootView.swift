@@ -8,7 +8,6 @@ struct RootView: View {
     @State private var timers: TimersModel
     @State private var chrome = ChromeState()
     @State private var selection: AppTab = .today
-    @State private var isAssistantPresented = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(clients: ClientsModel, formulas: FormulasModel, timers: TimersModel) {
@@ -17,7 +16,7 @@ struct RootView: View {
         _timers = State(initialValue: timers)
         #if DEBUG
         if let screen = UITestSession.screen {
-            let onToday = screen.hasPrefix("formula") || screen.hasPrefix("freeService") || screen == "today" || screen == "timers"
+            let onToday = screen.hasPrefix("formula") || screen.hasPrefix("freeService") || screen == "today" || screen.hasPrefix("timers")
             _selection = State(initialValue: onToday ? .today : .clients)
         }
         #endif
@@ -34,7 +33,7 @@ struct RootView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !chrome.hidesTabBar {
                 HoroTabBar(selection: $selection) {
-                    isAssistantPresented = true
+                    chrome.isAssistantPresented = true
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -47,7 +46,7 @@ struct RootView: View {
                     .padding(.bottom, chrome.hidesTabBar ? HoroSpacing.l : 88)
             }
         }
-        .sheet(isPresented: $isAssistantPresented) {
+        .sheet(isPresented: $chrome.isAssistantPresented) {
             AssistantView()
         }
         .fullScreenCover(item: $chrome.formulaRequest) { request in
@@ -104,6 +103,8 @@ final class ChromeState {
     private var hiders = 0
     /// Se impostata, si apre "Crea formula" a tutto schermo.
     var formulaRequest: FormulaRequest?
+    /// Se vero, si apre Horo AI (dalla stella o da "Chiedi" nella scheda cliente).
+    var isAssistantPresented = false
 
     var hidesTabBar: Bool { hiders > 0 }
 
