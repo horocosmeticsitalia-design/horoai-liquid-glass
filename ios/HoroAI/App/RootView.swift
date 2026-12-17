@@ -57,7 +57,8 @@ struct RootView: View {
         .environment(chrome)
         .tint(HoroColor.ink)
         .task {
-            formulas.notify = { [weak clients] toast in clients?.toast = toast }
+            let toasts = clients
+            formulas.notify = { [weak toasts] toast in toasts?.toast = toast }
             clients.start()
             formulas.start()
             #if DEBUG
