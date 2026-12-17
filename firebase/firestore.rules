@@ -96,11 +96,31 @@ service cloud.firestore {
         && c.updatedAt is timestamp;
     }
 
+    // Un colore della miscela: tono e grammi, nient'altro.
+    function colorPortion(c) {
+      return c is map
+        && c.keys().hasAll(['tone', 'grams'])
+        && c.keys().hasOnly(['tone', 'grams'])
+        && tone(c.tone)
+        && c.grams is int && c.grams >= 1 && c.grams <= 300;
+    }
+
+    // Da 1 a 6 colori, ognuno controllato (le regole non hanno cicli: si elencano le posizioni).
+    function colorList(l) {
+      return l is list && l.size() >= 1 && l.size() <= 6
+        && colorPortion(l[0])
+        && (l.size() < 2 || colorPortion(l[1]))
+        && (l.size() < 3 || colorPortion(l[2]))
+        && (l.size() < 4 || colorPortion(l[3]))
+        && (l.size() < 5 || colorPortion(l[4]))
+        && (l.size() < 6 || colorPortion(l[5]));
+    }
+
     function formula(f) {
       return f is map
         && f.keys().hasAll(['colors', 'oxidantVol', 'oxidantGrams', 'minutes'])
         && f.keys().hasOnly(['colors', 'oxidantVol', 'oxidantGrams', 'minutes'])
-        && f.colors is list && f.colors.size() >= 1 && f.colors.size() <= 6
+        && colorList(f.colors)
         && oxidantVol(f.oxidantVol)
         && f.oxidantGrams is int && f.oxidantGrams >= 0 && f.oxidantGrams <= 500
         && f.minutes is int && f.minutes >= 1 && f.minutes <= 120;

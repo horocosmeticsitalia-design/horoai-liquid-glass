@@ -44,7 +44,7 @@ export function validClient(uid, extra = {}) {
 }
 
 export function validFormula() {
-  return { colors: ['6.3'], oxidantVol: 20, oxidantGrams: 60, minutes: 30 };
+  return { colors: [{ tone: '6.3', grams: 40 }], oxidantVol: 20, oxidantGrams: 60, minutes: 30 };
 }
 
 // Prepara, senza passare dalle regole, un salone con titolare e colorista.

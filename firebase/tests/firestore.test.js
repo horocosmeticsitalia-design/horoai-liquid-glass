@@ -240,6 +240,31 @@ describe('Storico servizi', () => {
     await assertFails(addDoc(collection(db, 'salons/salonA/clients/c1/services'), service('carla', { formula: { ...validFormula(), oxidantVol: 50 } })));
   });
 
+  const badColors = {
+    'un colore scritto come testo libero': ['6.3'],
+    'un tono malformato': [{ tone: 'biondo', grams: 40 }],
+    'grammi non interi': [{ tone: '6.3', grams: 40.5 }],
+    'grammi esagerati': [{ tone: '6.3', grams: 301 }],
+    'un campo in più nel colore': [{ tone: '6.3', grams: 40, nota: 'x' }],
+    'un sesto colore sbagliato': [1, 2, 3, 4, 5].map(() => ({ tone: '6.3', grams: 10 })).concat([{ tone: '6.3' }]),
+    'sette colori': [1, 2, 3, 4, 5, 6, 7].map(() => ({ tone: '6.3', grams: 10 })),
+    'nessun colore': [],
+  };
+  for (const [name, colors] of Object.entries(badColors)) {
+    test(`rifiuta una formula con ${name}`, async () => {
+      await seedSalon(env);
+      const db = verified(env, 'carla').firestore();
+      await assertFails(addDoc(collection(db, 'salons/salonA/clients/c1/services'), service('carla', { formula: { ...validFormula(), colors } })));
+    });
+  }
+
+  test('accetta una miscela di più colori, come per la copertura dei bianchi', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    const colors = [{ tone: '6.3', grams: 20 }, { tone: '6.0', grams: 20 }];
+    await assertSucceeds(addDoc(collection(db, 'salons/salonA/clients/c1/services'), service('carla', { formula: { ...validFormula(), colors } })));
+  });
+
   test('dopo la posa si modificano solo esito e note', async () => {
     await seedSalon(env);
     const db = verified(env, 'carla').firestore();
