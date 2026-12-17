@@ -164,6 +164,9 @@ describe('Schede clienti', () => {
     'telefono con lettere': { phone: 'chiamami' },
     'consensi incompleti': { consents: { data: true } },
     'autore falsificato': { createdBy: 'alice' },
+    'senza consenso al trattamento dei dati': { consents: { data: false, photos: false, updatedAt: serverTimestamp() } },
+    'data del consenso inventata': { consents: { data: true, photos: true, updatedAt: Timestamp.fromDate(new Date('2020-01-01')) } },
+    'richiamo non booleano': { recall: 'sì' },
   };
   for (const [name, extra] of Object.entries(invalid)) {
     test(`rifiuta una scheda con ${name}`, async () => {
@@ -176,7 +179,7 @@ describe('Schede clienti', () => {
   test('rifiuta una scheda senza campi obbligatori', async () => {
     await seedSalon(env);
     const db = verified(env, 'carla').firestore();
-    const { health, ...missing } = validClient('carla');
+    const { consents, ...missing } = validClient('carla');
     await assertFails(addDoc(collection(db, 'salons/salonA/clients'), missing));
   });
 
@@ -186,6 +189,28 @@ describe('Schede clienti', () => {
     const ref = doc(db, 'salons/salonA/clients/c1');
     await assertSucceeds(updateDoc(ref, { tone: '7.3', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { createdBy: 'carla', updatedAt: serverTimestamp() }));
+  });
+
+  test('una scheda nuova si crea senza analisi del capello', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    const { health, ...withoutHealth } = validClient('carla', { recall: false });
+    await assertSucceeds(addDoc(collection(db, 'salons/salonA/clients'), withoutHealth));
+  });
+
+  test('si segna una cliente da richiamare senza toccare i consensi', async () => {
+    await seedSalon(env);
+    const ref = doc(verified(env, 'carla').firestore(), 'salons/salonA/clients/c1');
+    await assertSucceeds(updateDoc(ref, { recall: true, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { recall: 1, updatedAt: serverTimestamp() }));
+  });
+
+  test('il consenso alle foto si cambia solo con la data del cambio', async () => {
+    await seedSalon(env);
+    const ref = doc(verified(env, 'carla').firestore(), 'salons/salonA/clients/c1');
+    await assertFails(updateDoc(ref, { 'consents.photos': false, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { consents: { data: true, photos: false, updatedAt: serverTimestamp() }, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { consents: { data: false, photos: false, updatedAt: serverTimestamp() }, updatedAt: serverTimestamp() }));
   });
 
   test('solo il titolare cancella una cliente', async () => {

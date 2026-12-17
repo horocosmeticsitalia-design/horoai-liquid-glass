@@ -28,6 +28,10 @@ struct HoroAIApp: App {
         guard FirebaseSetup.configure() else {
             return AppSession(auth: nil, salons: nil)
         }
-        return AppSession(auth: FirebaseAuthService(), salons: FirestoreSalonService())
+        return AppSession(
+            auth: FirebaseAuthService(),
+            salons: FirestoreSalonService(),
+            clientStore: FirestoreClientStore()
+        )
     }
 }

@@ -173,14 +173,21 @@ service cloud.firestore {
       // ---------- Clienti ----------
 
       function validClient() {
+        // La salute del capello arriva con la prima analisi: prima manca.
+        // Senza consenso al trattamento dei dati la scheda non esiste.
+        // "recall" segna le clienti da richiamare.
         return hasFields(
-            ['firstName', 'lastName', 'tone', 'health', 'consents', 'createdBy', 'createdAt', 'updatedAt'],
-            ['phone', 'notes', 'lastServiceAt'])
+            ['firstName', 'lastName', 'tone', 'consents', 'createdBy', 'createdAt', 'updatedAt'],
+            ['health', 'phone', 'notes', 'lastServiceAt', 'recall'])
           && text(data().firstName, 1, 60)
           && text(data().lastName, 1, 60)
           && tone(data().tone)
-          && health(data().health)
+          && (!('health' in data()) || health(data().health))
           && consents(data().consents)
+          && data().consents.data == true
+          && ((resource != null && data().consents == resource.data.consents)
+              || data().consents.updatedAt == request.time)
+          && (!('recall' in data()) || data().recall is bool)
           && (!('phone' in data()) || phone(data().phone))
           && optText(data(), 'notes', 1000)
           && (!('lastServiceAt' in data()) || data().lastServiceAt is timestamp)

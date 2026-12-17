@@ -20,8 +20,13 @@ struct SessionRootView: View {
                 SalonSetupView()
             case .loadFailed(let error):
                 LoadFailedView(message: error.message)
-            case .ready:
-                RootView()
+            case .ready(let salonID):
+                if let store = session.clientStore, let uid = session.user?.uid {
+                    RootView(clients: ClientsModel(store: store, salonID: salonID, uid: uid))
+                        .id(salonID)
+                } else {
+                    LaunchView(message: AccountError.notConfigured.message)
+                }
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: session.state)

@@ -106,11 +106,21 @@ enum UITestSession {
             let user = AccountUser(uid: "uid-demo", email: "giulia@example.com", displayName: "Giulia", isEmailVerified: true)
             return AppSession(
                 auth: FakeAuthService(user: user),
-                salons: FakeSalonService(salons: ["uid-demo": "salon-demo"])
+                salons: FakeSalonService(salons: ["uid-demo": "salon-demo"]),
+                clientStore: FakeClientStore()
             )
         default:
-            return AppSession(auth: FakeAuthService(), salons: FakeSalonService())
+            return AppSession(auth: FakeAuthService(), salons: FakeSalonService(), clientStore: FakeClientStore(clients: []))
         }
+    }
+}
+
+extension ClientsModel {
+    /// Clienti finte per le anteprime di Xcode.
+    static func preview(clients: [Client] = FakeClientStore.sampleClients) -> ClientsModel {
+        let model = ClientsModel(store: FakeClientStore(clients: clients), salonID: "salon-demo", uid: "uid-demo")
+        model.start()
+        return model
     }
 }
 
@@ -120,7 +130,7 @@ extension AppSession {
         let user = signedIn
             ? AccountUser(uid: "uid-demo", email: "giulia@example.com", displayName: "Giulia", isEmailVerified: true)
             : nil
-        return AppSession(auth: FakeAuthService(user: user), salons: FakeSalonService())
+        return AppSession(auth: FakeAuthService(user: user), salons: FakeSalonService(), clientStore: FakeClientStore())
     }
 }
 #endif

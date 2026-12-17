@@ -15,10 +15,11 @@ Questo documento è una base tecnica, non una consulenza legale: prima del lanci
 | Nome e cognome | Cliente | Riconoscere la cliente | Personale | Firestore | No |
 | Telefono | Cliente | Richiamare la cliente | Personale | Firestore | No |
 | Tono attuale, storico formule | Cliente | Servizio colore | Tecnico | Firestore | Sì |
-| Salute del capello (percentuali) | Cliente | Proposte di trattamento | Tecnico | Firestore | Sì |
+| Salute del capello (percentuali) | Cliente | Proposte di trattamento. Manca finché non c'è la prima analisi | Tecnico | Firestore | Sì |
 | Note su cute e allergie | Cliente | Sicurezza del servizio | **Potenzialmente sanitario** | Firestore | No |
 | Foto | Cliente | Storico del risultato | Personale (biometrico se viso) | Storage | No, salvo consenso esplicito |
-| Consensi | Cliente | Prova del consenso | Personale | Firestore | No |
+| Consensi | Cliente | Prova del consenso (trattamento dei dati obbligatorio per creare la scheda, foto facoltativo, con data del cambio) | Personale | Firestore | No |
+| Da richiamare (sì/no) | Cliente | Ricordare al salone chi richiamare | Personale | Firestore | No |
 | Email, nome | Utente (colorista) | Accesso | Personale | Authentication | No |
 | Nome nel profilo, salone di appartenenza | Utente (colorista) | Mostrare chi sei e aprire il tuo salone all'avvio | Personale | Firestore `users/{uid}` | No |
 | Nome del salone, modo di lavorare (da soli / squadra) | Salone | Configurare l'app per il salone | Aziendale | Firestore `salons/{id}` | No |

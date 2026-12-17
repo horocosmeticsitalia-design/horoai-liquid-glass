@@ -1,0 +1,209 @@
+import FirebaseFirestore
+import Foundation
+import os
+
+extension Log {
+    nonisolated static let data = Logger(subsystem: "com.horocosmetics.horoai", category: "data")
+}
+
+/// Schede clienti su Cloud Firestore: `salons/{salonId}/clients/{clientId}`.
+/// Nei log finiscono solo codici di errore, mai nomi o contenuti delle schede.
+final class FirestoreClientStore: ClientStore {
+    private let db: Firestore
+
+    init(db: Firestore = .firestore()) {
+        self.db = db
+    }
+
+    private func clients(_ salonID: String) -> CollectionReference {
+        db.collection("salons").document(salonID).collection("clients")
+    }
+
+    func observeClients(
+        salonID: String,
+        onChange: @escaping @MainActor @Sendable (Result<[Client], DataError>) -> Void
+    ) -> any ListenerToken {
+        let registration = clients(salonID).addSnapshotListener { snapshot, error in
+            let result: Result<[Client], DataError>
+            if let error {
+                result = .failure(Self.map(error))
+            } else {
+                result = .success(snapshot?.documents.compactMap(Self.client) ?? [])
+            }
+            MainActor.assumeIsolated { onChange(result) }
+        }
+        return FirestoreListenerToken(registration)
+    }
+
+    func observeServices(
+        clientID: String,
+        salonID: String,
+        onChange: @escaping @MainActor @Sendable (Result<[ServiceRecord], DataError>) -> Void
+    ) -> any ListenerToken {
+        let query = clients(salonID).document(clientID).collection("services")
+            .order(by: "date", descending: true)
+            .limit(to: 30)
+        let registration = query.addSnapshotListener { snapshot, error in
+            let result: Result<[ServiceRecord], DataError>
+            if let error {
+                result = .failure(Self.map(error))
+            } else {
+                result = .success(snapshot?.documents.compactMap(Self.service) ?? [])
+            }
+            MainActor.assumeIsolated { onChange(result) }
+        }
+        return FirestoreListenerToken(registration)
+    }
+
+    func addClient(
+        _ draft: ClientDraft,
+        salonID: String,
+        createdBy uid: String,
+        onRejected: @escaping @MainActor @Sendable (DataError) -> Void
+    ) throws(DataError) -> String {
+        guard
+            ClientValidation.problems(in: draft).isEmpty,
+            HairTone.isValidCode(draft.tone),
+            let name = ClientValidation.splitName(draft.fullName)
+        else { throw .invalidData }
+
+        var fields: [String: Any] = [
+            "firstName": name.first,
+            "lastName": name.last,
+            "tone": draft.tone,
+            "consents": [
+                "data": true,
+                "photos": draft.photoConsent,
+                "updatedAt": FieldValue.serverTimestamp(),
+            ],
+            "recall": false,
+            "createdBy": uid,
+            "createdAt": FieldValue.serverTimestamp(),
+            "updatedAt": FieldValue.serverTimestamp(),
+        ]
+        let phone = ClientValidation.normalizedPhone(draft.phone)
+        if !phone.isEmpty { fields["phone"] = phone }
+        let notes = ClientValidation.normalizedNotes(draft.notes)
+        if !notes.isEmpty { fields["notes"] = notes }
+
+        let ref = clients(salonID).document()
+        ref.setData(fields) { error in
+            guard let error else { return }
+            let mapped = Self.map(error)
+            MainActor.assumeIsolated { onRejected(mapped) }
+        }
+        return ref.documentID
+    }
+
+    func setRecall(
+        _ recall: Bool,
+        clientID: String,
+        salonID: String,
+        onRejected: @escaping @MainActor @Sendable (DataError) -> Void
+    ) {
+        clients(salonID).document(clientID).updateData([
+            "recall": recall,
+            "updatedAt": FieldValue.serverTimestamp(),
+        ]) { error in
+            guard let error else { return }
+            let mapped = Self.map(error)
+            MainActor.assumeIsolated { onRejected(mapped) }
+        }
+    }
+
+    // MARK: Lettura dei documenti
+
+    nonisolated private static func client(_ document: QueryDocumentSnapshot) -> Client? {
+        let data = document.data(with: .estimate)
+        guard
+            let firstName = data["firstName"] as? String,
+            let lastName = data["lastName"] as? String,
+            let tone = data["tone"] as? String,
+            let consents = data["consents"] as? [String: Any]
+        else {
+            Log.data.error("Scheda cliente illeggibile")
+            return nil
+        }
+        return Client(
+            id: document.documentID,
+            firstName: firstName,
+            lastName: lastName,
+            tone: tone,
+            health: health(data["health"]),
+            consents: ClientConsents(
+                data: consents["data"] as? Bool ?? false,
+                photos: consents["photos"] as? Bool ?? false
+            ),
+            phone: data["phone"] as? String,
+            notes: data["notes"] as? String,
+            lastServiceAt: (data["lastServiceAt"] as? Timestamp)?.dateValue(),
+            recall: data["recall"] as? Bool ?? false,
+            createdAt: (data["createdAt"] as? Timestamp)?.dateValue()
+        )
+    }
+
+    nonisolated private static func health(_ value: Any?) -> HairHealth? {
+        guard
+            let map = value as? [String: Any],
+            let roots = map["roots"] as? Int,
+            let lengths = map["lengths"] as? Int,
+            let ends = map["ends"] as? Int
+        else { return nil }
+        return HairHealth(roots: roots, lengths: lengths, ends: ends)
+    }
+
+    nonisolated private static func service(_ document: QueryDocumentSnapshot) -> ServiceRecord? {
+        let data = document.data(with: .estimate)
+        guard
+            let typeValue = data["type"] as? String,
+            let type = ServiceType(rawValue: typeValue),
+            let date = (data["date"] as? Timestamp)?.dateValue(),
+            let formula = data["formula"] as? [String: Any]
+        else { return nil }
+        let colors = (formula["colors"] as? [Any] ?? []).compactMap { item -> String? in
+            if let tone = item as? String { return tone }
+            return (item as? [String: Any])?["tone"] as? String
+        }
+        return ServiceRecord(
+            id: document.documentID,
+            type: type,
+            date: date,
+            colors: colors,
+            oxidantVol: formula["oxidantVol"] as? Int ?? 0,
+            minutes: formula["minutes"] as? Int ?? 0,
+            outcome: data["outcome"] as? String,
+            notes: data["notes"] as? String
+        )
+    }
+
+    nonisolated private static func map(_ error: any Error) -> DataError {
+        let nsError = error as NSError
+        Log.data.error("Errore \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
+        guard nsError.domain == FirestoreErrorDomain, let code = FirestoreErrorCode.Code(rawValue: nsError.code) else {
+            return .unknown
+        }
+        switch code {
+        case .permissionDenied, .unauthenticated: return .permissionDenied
+        case .unavailable, .deadlineExceeded: return .network
+        case .invalidArgument, .failedPrecondition: return .invalidData
+        default: return .unknown
+        }
+    }
+}
+
+private final class FirestoreListenerToken: ListenerToken {
+    private var registration: (any ListenerRegistration)?
+
+    init(_ registration: any ListenerRegistration) {
+        self.registration = registration
+    }
+
+    func cancel() {
+        registration?.remove()
+        registration = nil
+    }
+
+    isolated deinit {
+        registration?.remove()
+    }
+}
