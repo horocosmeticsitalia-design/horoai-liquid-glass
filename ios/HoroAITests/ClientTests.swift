@@ -95,7 +95,8 @@ struct ClientsModelTests {
         let giulia = try #require(model.client(id: "giulia"))
         model.setRecall(true, for: giulia)
         #expect(model.client(id: "giulia")?.recall == true)
-        try #require(model.toast?.undo)()
+        let undo = try #require(model.toast?.undo)
+        undo()
         #expect(model.client(id: "giulia")?.recall == false)
     }
 
