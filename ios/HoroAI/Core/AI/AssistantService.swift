@@ -6,7 +6,7 @@ extension Log {
 }
 
 /// Un turno della conversazione con Horo AI.
-struct AssistantTurn: Equatable, Sendable, Codable {
+nonisolated struct AssistantTurn: Equatable, Sendable, Codable {
     enum Role: String, Codable, Sendable {
         case user
         case assistant
@@ -17,7 +17,7 @@ struct AssistantTurn: Equatable, Sendable, Codable {
 }
 
 /// Solo dati tecnici della cliente: mai nome, telefono, note o foto.
-struct AssistantContext: Equatable, Sendable, Encodable {
+nonisolated struct AssistantContext: Equatable, Sendable, Encodable {
     var tone: String?
     var healthRoots: Int?
     var healthLengths: Int?
@@ -47,19 +47,19 @@ struct AssistantContext: Equatable, Sendable, Encodable {
 }
 
 /// Quello che parte verso la funzione `askHoroAI`.
-struct AssistantRequest: Equatable, Sendable, Encodable {
+nonisolated struct AssistantRequest: Equatable, Sendable, Encodable {
     let salonId: String
     let message: String
     let history: [AssistantTurn]
     let context: AssistantContext?
 }
 
-struct AssistantReply: Equatable, Sendable, Decodable {
+nonisolated struct AssistantReply: Equatable, Sendable, Decodable {
     let reply: String
     let remainingToday: Int
 }
 
-enum AssistantError: Error, Equatable {
+nonisolated enum AssistantError: Error, Equatable {
     case network
     case notAllowed
     case personalData
