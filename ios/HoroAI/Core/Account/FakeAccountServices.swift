@@ -114,13 +114,16 @@ enum UITestSession {
         switch arguments[index + 1] {
         case "ready":
             let user = AccountUser(uid: "uid-demo", email: "giulia@example.com", displayName: "Giulia", isEmailVerified: true)
+            let store = FakeClientStore()
             return AppSession(
                 auth: FakeAuthService(user: user),
                 salons: FakeSalonService(salons: ["uid-demo": "salon-demo"]),
-                clientStore: FakeClientStore()
+                clientStore: store,
+                formulaStore: store
             )
         default:
-            return AppSession(auth: FakeAuthService(), salons: FakeSalonService(), clientStore: FakeClientStore(clients: []))
+            let store = FakeClientStore(clients: [], recipes: [])
+            return AppSession(auth: FakeAuthService(), salons: FakeSalonService(), clientStore: store, formulaStore: store)
         }
     }
 }
@@ -134,13 +137,23 @@ extension ClientsModel {
     }
 }
 
+extension FormulasModel {
+    /// Ricette finte per le anteprime di Xcode.
+    static func preview(recipes: [Recipe] = FakeClientStore.sampleRecipes) -> FormulasModel {
+        let model = FormulasModel(store: FakeClientStore(recipes: recipes), salonID: "salon-demo", uid: "uid-demo")
+        model.start()
+        return model
+    }
+}
+
 extension AppSession {
     /// Sessione per le anteprime di Xcode.
     static func preview(signedIn: Bool = true) -> AppSession {
         let user = signedIn
             ? AccountUser(uid: "uid-demo", email: "giulia@example.com", displayName: "Giulia", isEmailVerified: true)
             : nil
-        return AppSession(auth: FakeAuthService(user: user), salons: FakeSalonService(), clientStore: FakeClientStore())
+        let store = FakeClientStore()
+        return AppSession(auth: FakeAuthService(user: user), salons: FakeSalonService(), clientStore: store, formulaStore: store)
     }
 }
 #endif

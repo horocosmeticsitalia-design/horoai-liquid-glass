@@ -31,7 +31,8 @@ struct HoroAIApp: App {
         return AppSession(
             auth: FirebaseAuthService(),
             salons: FirestoreSalonService(),
-            clientStore: FirestoreClientStore()
+            clientStore: FirestoreClientStore(),
+            formulaStore: FirestoreFormulaStore()
         )
     }
 }

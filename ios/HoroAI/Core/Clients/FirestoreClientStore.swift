@@ -26,7 +26,7 @@ final class FirestoreClientStore: ClientStore {
         let registration = clients(salonID).addSnapshotListener { snapshot, error in
             let result: Result<[Client], DataError>
             if let error {
-                result = .failure(Self.map(error))
+                result = .failure(FirestoreErrors.map(error))
             } else {
                 result = .success(snapshot?.documents.compactMap(Self.client) ?? [])
             }
@@ -46,7 +46,7 @@ final class FirestoreClientStore: ClientStore {
         let registration = query.addSnapshotListener { snapshot, error in
             let result: Result<[ServiceRecord], DataError>
             if let error {
-                result = .failure(Self.map(error))
+                result = .failure(FirestoreErrors.map(error))
             } else {
                 result = .success(snapshot?.documents.compactMap(Self.service) ?? [])
             }
@@ -89,7 +89,7 @@ final class FirestoreClientStore: ClientStore {
         let ref = clients(salonID).document()
         ref.setData(fields) { error in
             guard let error else { return }
-            let mapped = Self.map(error)
+            let mapped = FirestoreErrors.map(error)
             MainActor.assumeIsolated { onRejected(mapped) }
         }
         return ref.documentID
@@ -106,7 +106,7 @@ final class FirestoreClientStore: ClientStore {
             "updatedAt": FieldValue.serverTimestamp(),
         ]) { error in
             guard let error else { return }
-            let mapped = Self.map(error)
+            let mapped = FirestoreErrors.map(error)
             MainActor.assumeIsolated { onRejected(mapped) }
         }
     }
@@ -174,36 +174,5 @@ final class FirestoreClientStore: ClientStore {
             outcome: data["outcome"] as? String,
             notes: data["notes"] as? String
         )
-    }
-
-    nonisolated private static func map(_ error: any Error) -> DataError {
-        let nsError = error as NSError
-        Log.data.error("Errore \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
-        guard nsError.domain == FirestoreErrorDomain, let code = FirestoreErrorCode.Code(rawValue: nsError.code) else {
-            return .unknown
-        }
-        switch code {
-        case .permissionDenied, .unauthenticated: return .permissionDenied
-        case .unavailable, .deadlineExceeded: return .network
-        case .invalidArgument, .failedPrecondition: return .invalidData
-        default: return .unknown
-        }
-    }
-}
-
-private final class FirestoreListenerToken: ListenerToken {
-    private var registration: (any ListenerRegistration)?
-
-    init(_ registration: any ListenerRegistration) {
-        self.registration = registration
-    }
-
-    func cancel() {
-        registration?.remove()
-        registration = nil
-    }
-
-    isolated deinit {
-        registration?.remove()
     }
 }

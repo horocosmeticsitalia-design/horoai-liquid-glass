@@ -54,7 +54,7 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 
 - [ ] Oggi (identica alla Home approvata)
 - [ ] Clienti e scheda cliente (elenco, ricerca, filtri, da richiamare, nuovo cliente con consensi, scheda con salute e storico)
-- [ ] Crea formula
+- [ ] Crea formula (cliente, tono di arrivo, proposta di partenza con regole fisse, salvataggio nella scheda) e Le tue ricette in Oggi
 - [ ] Timer di posa (con notifiche)
 - [ ] Andamento, Profilo
 

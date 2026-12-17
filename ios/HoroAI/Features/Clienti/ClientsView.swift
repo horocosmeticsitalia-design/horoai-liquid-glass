@@ -123,7 +123,8 @@ struct ClientsView: View {
 }
 
 /// Campo di ricerca in vetro, sempre visibile sotto il titolo.
-private struct SearchField: View {
+/// Campo di ricerca in vetro per nome.
+struct SearchField: View {
     @Binding var text: String
 
     var body: some View {

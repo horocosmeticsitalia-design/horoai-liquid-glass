@@ -19,6 +19,7 @@ Questo documento è una base tecnica, non una consulenza legale: prima del lanci
 | Note su cute e allergie | Cliente | Sicurezza del servizio | **Potenzialmente sanitario** | Firestore | No |
 | Foto | Cliente | Storico del risultato | Personale (biometrico se viso) | Storage | No, salvo consenso esplicito |
 | Consensi | Cliente | Prova del consenso (trattamento dei dati obbligatorio per creare la scheda, foto facoltativo, con data del cambio) | Personale | Firestore | No |
+| Ricette del salone (nome, toni, grammi, ossidante, minuti) | Salone | Riusare le formule che funzionano | Tecnico | Firestore `salons/{id}/recipes` | Sì |
 | Da richiamare (sì/no) | Cliente | Ricordare al salone chi richiamare | Personale | Firestore | No |
 | Email, nome | Utente (colorista) | Accesso | Personale | Authentication | No |
 | Nome nel profilo, salone di appartenenza | Utente (colorista) | Mostrare chi sei e aprire il tuo salone all'avvio | Personale | Firestore `users/{uid}` | No |
