@@ -96,7 +96,7 @@ struct AssistantView: View {
                 .padding(.vertical, HoroSpacing.s)
             }
             .scrollDismissesKeyboard(.interactively)
-            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(model.isEmpty ? .top : .bottom)
             .onChange(of: model.messages.count) { scrollToEnd(proxy) }
             .onChange(of: model.isWaiting) { scrollToEnd(proxy) }
         }
