@@ -31,6 +31,15 @@ enum WorkMode: String, CaseIterable, Sendable {
     case team
 }
 
+/// Il salone aperto e il tuo posto lì, per il Profilo.
+struct SalonProfile: Equatable, Sendable {
+    let name: String
+    let workMode: WorkMode
+    let jobRole: JobRole
+    /// Titolare per il server (non il ruolo di lavoro scelto).
+    let isOwner: Bool
+}
+
 /// Errori di accesso tradotti in messaggi per chi usa l'app.
 /// I messaggi non rivelano mai se un'email è registrata.
 enum AccountError: Error, Equatable {

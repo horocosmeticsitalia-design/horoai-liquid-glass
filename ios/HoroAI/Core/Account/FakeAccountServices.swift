@@ -74,6 +74,14 @@ final class FakeSalonService: SalonService {
         return salons[uid]
     }
 
+    func salonProfile(salonID: String, uid: String) async throws(AccountError) -> SalonProfile {
+        if let failure { throw failure }
+        if let last = created.last {
+            return SalonProfile(name: last.name, workMode: last.workMode, jobRole: last.jobRole, isOwner: true)
+        }
+        return SalonProfile(name: "Salone Aurora", workMode: .solo, jobRole: .colorist, isOwner: true)
+    }
+
     func createSalon(
         name: String,
         jobRole: JobRole,

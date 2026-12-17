@@ -23,6 +23,9 @@ protocol SalonService: AnyObject {
     /// Il salone di cui l'utente è membro, se esiste.
     func salonID(for uid: String) async throws(AccountError) -> String?
 
+    /// Nome e modo di lavorare del salone, e il tuo ruolo. Solo lettura.
+    func salonProfile(salonID: String, uid: String) async throws(AccountError) -> SalonProfile
+
     func createSalon(
         name: String,
         jobRole: JobRole,

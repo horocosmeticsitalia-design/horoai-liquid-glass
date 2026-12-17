@@ -35,6 +35,15 @@ struct AppSessionTests {
         #expect(session.state == .ready(salonID: "s1"))
     }
 
+    @Test func salonProfileIsReadOnlyInsideASalon() async throws {
+        let session = AppSession(auth: FakeAuthService(), salons: FakeSalonService(salons: ["u1": "s1"]))
+        #expect(try await session.salonProfile() == nil, "Prima dell'accesso non c'è nessun salone")
+        await session.apply(verified)
+        let profile = try await session.salonProfile()
+        #expect(profile?.name == "Salone Aurora")
+        #expect(profile?.isOwner == true)
+    }
+
     @Test func networkErrorCanBeRetried() async {
         let salons = FakeSalonService(salons: ["u1": "s1"])
         salons.failure = .network

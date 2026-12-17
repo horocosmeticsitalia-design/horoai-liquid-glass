@@ -57,7 +57,7 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 - [x] Crea formula (cliente, tono di arrivo, proposta di partenza con regole fisse, salvataggio nella scheda) e Le tue ricette in Oggi
 - [x] Timer di posa (In posa ora in Oggi, Servizio libero, Avvia posa dalla proposta, pausa, +5 min, notifiche locali senza nome della cliente)
 - [ ] Andamento (servizi della settimana e del mese, clienti servite, salute media, toni più usati; lettura dei servizi di tutto il salone protetta dalle regole)
-- [ ] Profilo
+- [ ] Profilo (tu e il tuo salone, Stile appreso, accessibilità che segue l'iPhone, Privacy e dati, uscita con conferma)
 
 ## Tappa 6 · Horo AI
 
