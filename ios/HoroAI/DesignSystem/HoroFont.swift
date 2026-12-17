@@ -14,6 +14,8 @@ enum HoroFont {
     static let score = Font.custom(Tight.bold, size: 46, relativeTo: .largeTitle)
     /// Tempi di posa, sempre con cifre tabulari. 24 pt.
     static let metric = Font.custom(Tight.semibold, size: 24, relativeTo: .title2).monospacedDigit()
+    /// Tempo grande in "Tutti i timer". 30 pt, cifre tabulari.
+    static let timerLarge = Font.custom(Tight.semibold, size: 30, relativeTo: .title).monospacedDigit()
     /// Nome nella scheda cliente. 28 pt.
     static let pageTitle = Font.custom(Tight.bold, size: 28, relativeTo: .title)
     /// Iniziali nell'avatar grande. 30 pt.

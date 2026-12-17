@@ -5,6 +5,8 @@ struct ClientDetailView: View {
     let clientID: String
 
     @Environment(ClientsModel.self) private var model
+    @Environment(ChromeState.self) private var chrome
+    @State private var isFreeServicePresented = false
     @State private var history = ServiceHistory()
     /// Il nome in alto compare solo quando quello grande è uscito dallo schermo.
     @State private var showsBarTitle = false
@@ -33,12 +35,35 @@ struct ClientDetailView: View {
         .hidesHoroTabBar()
         .onAppear { history.follow(clientID: clientID, in: model) }
         .onDisappear { history.stop() }
+        .sheet(isPresented: $isFreeServicePresented) {
+            FreeServiceSheet(clientID: clientID)
+                .presentationDetents([.large])
+        }
+    }
+
+    /// Servizio, Formula, Chiedi: le tre azioni della scheda, come nella grafica.
+    private func actions(_ client: Client) -> some View {
+        HStack(spacing: 10) {
+            ClientActionTile(title: "Servizio", systemImage: "timer", style: .glass) {
+                isFreeServicePresented = true
+            }
+            .accessibilityHint("Avvia un timer di posa per \(client.fullName)")
+            ClientActionTile(title: "Formula", systemImage: "sparkles", style: .gold) {
+                chrome.formulaRequest = FormulaRequest(clientID: client.id)
+            }
+            .accessibilityHint("Crea una formula per \(client.fullName)")
+            ClientActionTile(title: "Chiedi", systemImage: "bubble.left.and.text.bubble.right", style: .glass) {
+                chrome.isAssistantPresented = true
+            }
+            .accessibilityHint("Apre Horo AI")
+        }
     }
 
     private func content(_ client: Client) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: HoroSpacing.screen + 2) {
                 header(client)
+                actions(client)
                 healthSection(client)
                 historySection
                 notesSection(client)
@@ -192,6 +217,44 @@ final class ServiceHistory {
     }
 }
 
+/// Riquadro d'azione della scheda: icona sopra, parola sotto.
+private struct ClientActionTile: View {
+    enum Style {
+        case glass
+        case gold
+    }
+
+    let title: LocalizedStringKey
+    let systemImage: String
+    let style: Style
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(style == .gold ? HoroColor.ink : HoroColor.goldIcon)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(HoroFont.bodyStrong)
+                    .foregroundStyle(HoroColor.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .contentShape(.rect(cornerRadius: HoroRadius.tile))
+        }
+        .buttonStyle(.plain)
+        .background {
+            if style == .gold {
+                RoundedRectangle(cornerRadius: HoroRadius.tile).fill(HoroColor.goldMetal)
+            }
+        }
+        .glassEffect(style == .gold ? .identity : .regular.tint(.white.opacity(0.35)).interactive(), in: .rect(cornerRadius: HoroRadius.tile))
+    }
+}
+
 /// Una riga dello storico: tono, servizio, formula, data.
 private struct ServiceRow: View {
     let service: ServiceRecord
@@ -224,6 +287,7 @@ private struct ServiceRow: View {
         ClientDetailView(clientID: "giulia")
     }
     .environment(ClientsModel.preview())
+    .environment(TimersModel.preview())
     .environment(ChromeState())
 }
 #endif
