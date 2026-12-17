@@ -29,12 +29,12 @@ struct CreateFormulaView: View {
     init(request: FormulaRequest) {
         let recipe = request.recipe
         _clientID = State(initialValue: request.clientID)
-        _targetTone = State(initialValue: recipe?.formula.colors.first?.tone)
+        _targetTone = State(initialValue: request.targetTone ?? recipe?.formula.colors.first?.tone)
         _grey = State(initialValue: (recipe?.formula.colors.count ?? 0) > 1 ? .half : .none)
         _colorGrams = State(initialValue: recipe.map {
             min(max($0.formula.colorGrams, FormulaProposal.colorGramsRange.lowerBound), FormulaProposal.colorGramsRange.upperBound)
         } ?? FormulaProposal.defaultColorGrams)
-        _step = State(initialValue: request.clientID == nil ? .client : .target)
+        _step = State(initialValue: request.clientID == nil ? .client : request.targetTone == nil ? .target : .proposal)
     }
 
     private var client: Client? {
@@ -83,6 +83,10 @@ struct CreateFormulaView: View {
             Button("Annulla", role: .cancel) {}
         } message: {
             Text("La ritrovi in Oggi, tra le tue ricette.")
+        }
+        .onAppear {
+            // Con la cliente già scelta si parte dal suo tono attuale.
+            if targetTone == nil, let client { targetTone = client.tone }
         }
         .sensoryFeedback(.selection, trigger: targetTone)
         .sensoryFeedback(.selection, trigger: clientID)

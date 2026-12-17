@@ -73,6 +73,7 @@ struct RootView: View {
         switch UITestSession.screen {
         case "formula": chrome.formulaRequest = FormulaRequest()
         case "formula:giulia": chrome.formulaRequest = FormulaRequest(clientID: "giulia")
+        case "formula:proposal": chrome.formulaRequest = FormulaRequest(clientID: "chiara", targetTone: "8.3")
         default: break
         }
     }

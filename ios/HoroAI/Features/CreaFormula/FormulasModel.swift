@@ -77,4 +77,6 @@ struct FormulaRequest: Identifiable, Equatable {
     let id = UUID()
     var clientID: String?
     var recipe: Recipe?
+    /// Tono di arrivo già scelto: con la cliente si apre direttamente la proposta.
+    var targetTone: String?
 }
