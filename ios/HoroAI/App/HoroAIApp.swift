@@ -20,8 +20,7 @@ struct HoroAIApp: App {
         WindowGroup {
             SessionRootView()
                 .environment(session)
-                .appLock(lock, session: session)
-                .privacyShield()
+                .securityCover(lock: lock, session: session)
                 .task { session.start() }
         }
     }
