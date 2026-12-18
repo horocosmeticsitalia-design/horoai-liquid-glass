@@ -21,7 +21,7 @@ final class PrivacyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Vuoi eliminare Giulia Rinaldi?"].waitForExistence(timeout: 5), "Si chiede conferma")
         app.buttons["Elimina per sempre"].tap()
 
-        XCTAssertTrue(app.navigationBars["Clienti"].waitForExistence(timeout: 5), "Si torna all'elenco")
+        XCTAssertTrue(app.staticTexts["Clienti"].waitForExistence(timeout: 5), "Si torna all'elenco")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Giulia Rinaldi'")).firstMatch
         XCTAssertFalse(row.waitForExistence(timeout: 2), "La scheda non c'è più")
     }
