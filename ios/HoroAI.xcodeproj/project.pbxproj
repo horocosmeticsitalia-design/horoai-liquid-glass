@@ -35,7 +35,6 @@
 		A10000000000000000000202 /* HoroAITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HoroAITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000203 /* HoroAIUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HoroAIUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000204 /* HoroAI.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HoroAI.entitlements; sourceTree = "<group>"; };
-		A10000000000000000000205 /* HoroAI-Release.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HoroAI-Release.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -110,7 +109,6 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000204 /* HoroAI.entitlements */,
-				A10000000000000000000205 /* HoroAI-Release.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -449,7 +447,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/HoroAI-Release.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Config/HoroAI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 65MRQ789NU;
