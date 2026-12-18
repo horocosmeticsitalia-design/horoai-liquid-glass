@@ -29,6 +29,9 @@ struct WelcomeFlow: View {
 /// A02 · Benvenuto.
 struct WelcomeView: View {
     @Binding var path: [WelcomeFlow.Route]
+    @Environment(AppSession.self) private var session
+    @State private var isBusy = false
+    @State private var errorMessage: String?
 
     var body: some View {
         VStack(spacing: HoroSpacing.section) {
@@ -49,10 +52,31 @@ struct WelcomeView: View {
             }
             Spacer(minLength: HoroSpacing.section)
             VStack(spacing: HoroSpacing.m) {
+                if let errorMessage {
+                    FormMessage(text: errorMessage)
+                }
                 Button("Inizia") { path.append(.signUp) }
                     .buttonStyle(.horoGold)
-                Button("Accedi") { path.append(.signIn) }
+                AppleSignInButton { credential in
+                    signIn(with: credential)
+                } onError: { error in
+                    errorMessage = error.message
+                }
+                .disabled(isBusy)
+                .overlay {
+                    if isBusy {
+                        ProgressView()
+                            .tint(.white)
+                            .accessibilityLabel("Attendi")
+                    }
+                }
+                Button("Accedi con email") { path.append(.signIn) }
                     .buttonStyle(.horoInk)
+                Text("Continuando con Apple accetti le condizioni d'uso e l'informativa sulla privacy.")
+                    .font(HoroFont.caption)
+                    .foregroundStyle(HoroColor.ink2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, HoroSpacing.screen)
@@ -60,6 +84,20 @@ struct WelcomeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { HaloBackground() }
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func signIn(with credential: AppleCredential) {
+        guard !isBusy else { return }
+        isBusy = true
+        errorMessage = nil
+        Task {
+            do throws(AccountError) {
+                try await session.signInWithApple(credential)
+            } catch {
+                errorMessage = error.message
+            }
+            isBusy = false
+        }
     }
 }
 

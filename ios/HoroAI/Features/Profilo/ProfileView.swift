@@ -78,7 +78,9 @@ struct ProfileView: View {
             Button("Esci", role: .destructive) { session.signOut() }
             Button("Annulla", role: .cancel) {}
         } message: {
-            Text("I dati restano al sicuro nel salone. Per rientrare ti servono email e password.")
+            Text(session.user?.signsInWithApple == true
+                ? "I dati restano al sicuro nel salone. Per rientrare usa Continua con Apple."
+                : "I dati restano al sicuro nel salone. Per rientrare ti servono email e password.")
         }
     }
 

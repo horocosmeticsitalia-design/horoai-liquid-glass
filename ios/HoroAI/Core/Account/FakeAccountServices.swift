@@ -39,6 +39,25 @@ final class FakeAuthService: AuthService {
         verificationEmailsSent += 1
     }
 
+    /// Token finto che passa: "apple-ok". Gli altri vengono rifiutati.
+    private(set) var appleRevocations: [String] = []
+
+    func signInWithApple(_ credential: AppleCredential) async throws(AccountError) -> AccountUser {
+        guard credential.idToken == "apple-ok" else { throw .invalidCredentials }
+        let user = AccountUser(uid: "uid-apple", email: "abc@privaterelay.appleid.com", displayName: "Sara", isEmailVerified: true, signsInWithApple: true)
+        currentUser = user
+        return user
+    }
+
+    func reauthenticate(apple credential: AppleCredential) async throws(AccountError) {
+        guard currentUser?.signsInWithApple == true else { throw .wrongAppleID }
+        guard credential.idToken == "apple-ok" else { throw .invalidCredentials }
+    }
+
+    func revokeApple(authorizationCode: String) async throws(AccountError) {
+        appleRevocations.append(authorizationCode)
+    }
+
     func reauthenticate(password: String) async throws(AccountError) {
         guard currentUser != nil, password == registeredPassword else { throw .invalidCredentials }
     }

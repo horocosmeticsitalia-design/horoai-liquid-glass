@@ -7,6 +7,8 @@ struct AccountUser: Equatable, Sendable {
     let email: String
     let displayName: String
     let isEmailVerified: Bool
+    /// Accede con Apple: niente password, si conferma con l'ID Apple.
+    var signsInWithApple = false
 }
 
 /// Il ruolo di lavoro scelto in configurazione.
@@ -51,6 +53,10 @@ enum AccountError: Error, Equatable {
     case tooManyRequests
     case permissionDenied
     case notConfigured
+    /// L'email ha già un account con password: non si crea un secondo account.
+    case differentSignInMethod
+    /// Per confermare serve lo stesso ID Apple dell'account.
+    case wrongAppleID
     case unknown
 
     var message: String {
@@ -71,6 +77,10 @@ enum AccountError: Error, Equatable {
             String(localized: "Non hai il permesso per questa operazione.")
         case .notConfigured:
             String(localized: "L'app non è collegata al server. Avvisa chi la sviluppa.")
+        case .differentSignInMethod:
+            String(localized: "Con questa email hai già un account con password. Accedi con email e password.")
+        case .wrongAppleID:
+            String(localized: "Usa lo stesso ID Apple con cui accedi a Horo AI.")
         case .unknown:
             String(localized: "Qualcosa non ha funzionato. Riprova.")
         }

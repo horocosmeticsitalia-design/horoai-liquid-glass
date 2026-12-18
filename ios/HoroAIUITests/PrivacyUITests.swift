@@ -48,6 +48,6 @@ final class PrivacyUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Eliminare l'account per sempre?"].waitForExistence(timeout: 5), "Si chiede un'ultima conferma")
         app.buttons["Sì, elimina l'account"].tap()
 
-        XCTAssertTrue(app.buttons["Accedi"].firstMatch.waitForExistence(timeout: 5), "Dopo l'eliminazione si torna al Benvenuto")
+        XCTAssertTrue(app.buttons["Accedi con email"].waitForExistence(timeout: 5), "Dopo l'eliminazione si torna al Benvenuto")
     }
 }

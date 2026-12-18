@@ -10,6 +10,8 @@ protocol AuthService: AnyObject {
 
     func signIn(email: String, password: String) async throws(AccountError) -> AccountUser
     func signUp(name: String, email: String, password: String) async throws(AccountError) -> AccountUser
+    /// Accede o crea l'account con l'ID Apple.
+    func signInWithApple(_ credential: AppleCredential) async throws(AccountError) -> AccountUser
     func sendVerificationEmail() async throws(AccountError)
     /// Ricarica l'utente dal server e rinnova il token,
     /// così le regole del database vedono l'email confermata.
@@ -17,6 +19,10 @@ protocol AuthService: AnyObject {
     func sendPasswordReset(email: String) async throws(AccountError)
     /// Chiede di nuovo la password: serve prima delle operazioni che non si possono annullare.
     func reauthenticate(password: String) async throws(AccountError)
+    /// Come sopra, per chi accede con Apple.
+    func reauthenticate(apple credential: AppleCredential) async throws(AccountError)
+    /// Toglie a Horo AI l'accesso con questo ID Apple (richiesto da Apple quando si elimina l'account).
+    func revokeApple(authorizationCode: String) async throws(AccountError)
     func signOut()
 }
 

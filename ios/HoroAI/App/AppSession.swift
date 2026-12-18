@@ -129,6 +129,12 @@ final class AppSession {
         await apply(user)
     }
 
+    /// Accede o crea l'account con l'ID Apple: l'email arriva già confermata da Apple.
+    func signInWithApple(_ credential: AppleCredential) async throws(AccountError) {
+        let user = try await requireAuth().signInWithApple(credential)
+        await apply(user)
+    }
+
     /// Controlla sul server se l'email è stata confermata. Restituisce false se non ancora.
     @discardableResult
     func checkEmailVerified() async throws(AccountError) -> Bool {
@@ -203,6 +209,27 @@ final class AppSession {
             try await auth.reauthenticate(password: password)
         } catch {
             throw .account(error)
+        }
+        try await privacy.deleteAccount()
+        signOut()
+    }
+
+    /// Come sopra, per chi accede con Apple: si conferma con l'ID Apple,
+    /// si revoca l'accesso con Apple e poi il server cancella tutto.
+    func deleteAccount(apple credential: AppleCredential) async throws(PrivacyError) {
+        guard let auth, let privacy, user?.signsInWithApple == true else { throw .notAllowed }
+        do throws(AccountError) {
+            try await auth.reauthenticate(apple: credential)
+        } catch {
+            throw .account(error)
+        }
+        if let code = credential.authorizationCode {
+            do throws(AccountError) {
+                try await auth.revokeApple(authorizationCode: code)
+            } catch {
+                // Non blocca la cancellazione: l'accesso si toglie anche da Impostazioni › ID Apple.
+                Log.account.error("Revoca dell'accesso con Apple non riuscita")
+            }
         }
         try await privacy.deleteAccount()
         signOut()
