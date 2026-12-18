@@ -150,5 +150,6 @@ private struct HidesTabBarModifier: ViewModifier {
 #Preview {
     RootView(clients: .preview(), formulas: .preview(), timers: .preview())
         .environment(AppSession.preview())
+        .environment(AppLock(authenticator: FakeDeviceAuthenticator(), startsLocked: false))
 }
 #endif

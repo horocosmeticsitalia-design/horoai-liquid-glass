@@ -5,6 +5,7 @@ import SwiftUI
 struct ProfileView: View {
     @Environment(AppSession.self) private var session
     @Environment(FormulasModel.self) private var formulas
+    @Environment(AppLock.self) private var lock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var salon: SalonProfile?
@@ -43,8 +44,12 @@ struct ProfileView: View {
                 SettingsRow(title: "Riduci trasparenza", value: onOff(reduceTransparency))
             }
 
-            SettingsGroup(title: "Account") {
+            SettingsGroup(
+                title: "Account",
+                footer: "All'apertura e dopo un minuto fuori dall'app, Horo AI chiede lo sblocco per proteggere le schede delle clienti."
+            ) {
                 SettingsRow(title: "Email", value: session.user?.email ?? "–")
+                SettingsRow(title: "Blocco dell'app", value: lock.summary)
                 SettingsLinkRow(title: "Privacy e dati") { PrivacyView() }
                 SettingsButtonRow(title: "Esci", value: nil, tint: HoroColor.statusBadText, showsChevron: false) {
                     isSignOutPresented = true
@@ -358,5 +363,6 @@ private struct PrivacyCard: View {
         .environment(AppSession.preview())
         .environment(FormulasModel.preview())
         .environment(ChromeState())
+        .environment(AppLock(authenticator: FakeDeviceAuthenticator(), startsLocked: false))
 }
 #endif
