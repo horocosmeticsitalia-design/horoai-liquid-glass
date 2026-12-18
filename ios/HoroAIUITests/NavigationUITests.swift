@@ -21,7 +21,9 @@ final class NavigationUITests: XCTestCase {
 
         for title in ["Clienti", "Andamento", "Profilo"] {
             app.buttons[title].firstMatch.tap()
-            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "Manca la schermata \(title)")
+            // Clienti ha il suo titolo con il "+" sulla stessa riga, senza barra di sistema.
+            let screen = title == "Clienti" ? app.buttons["Nuovo cliente"] : app.navigationBars[title]
+            XCTAssertTrue(screen.waitForExistence(timeout: 5), "Manca la schermata \(title)")
         }
 
         app.buttons["Oggi"].firstMatch.tap()

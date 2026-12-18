@@ -135,11 +135,11 @@ struct ClientDetailView: View {
                 isFreeServicePresented = true
             }
             .accessibilityHint("Avvia un timer di posa per \(client.fullName)")
-            ClientActionTile(title: "Formula", systemImage: "sparkles", style: .gold) {
+            ClientActionTile(title: "Formula", systemImage: "sparkle", style: .gold) {
                 chrome.formulaRequest = FormulaRequest(clientID: client.id)
             }
             .accessibilityHint("Crea una formula per \(client.fullName)")
-            ClientActionTile(title: "Chiedi", systemImage: "bubble.left.and.text.bubble.right", style: .glass) {
+            ClientActionTile(title: "Chiedi", systemImage: "message", style: .glass) {
                 chrome.openAssistant(clientID: client.id)
             }
             .accessibilityHint("Apre Horo AI")
@@ -320,8 +320,9 @@ private struct ClientActionTile: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(style == .gold ? HoroColor.ink : HoroColor.goldIcon)
+                    // Icone nere e sottili su tutti e tre i riquadri, come nella grafica.
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(HoroColor.ink)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(HoroFont.bodyStrong)

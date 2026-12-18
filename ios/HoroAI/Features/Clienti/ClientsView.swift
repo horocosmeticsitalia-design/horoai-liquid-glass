@@ -14,6 +14,7 @@ struct ClientsView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: HoroSpacing.l) {
+                    header
                     SearchField(text: $query)
 
                     Picker("Filtra", selection: $filter) {
@@ -31,13 +32,8 @@ struct ClientsView: View {
             .scrollDismissesKeyboard(.immediately)
             .background { HaloBackground() }
             .navigationTitle("Clienti")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Nuovo cliente", systemImage: "plus") {
-                        isAdding = true
-                    }
-                }
-            }
+            // Titolo e "+" sulla stessa riga, come nella grafica: la barra di sistema resta per le schede aperte da qui.
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { clientID in
                 ClientDetailView(clientID: clientID)
             }
@@ -51,6 +47,30 @@ struct ClientsView: View {
             .onAppear(perform: openScreenForScreenshots)
             #endif
         }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: HoroSpacing.m) {
+            Text("Clienti")
+                .font(HoroFont.greeting)
+                .tracking(HoroFont.Tracking.greeting)
+                .foregroundStyle(HoroColor.ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            Button {
+                isAdding = true
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(HoroColor.ink)
+                    .frame(width: HoroSize.touchMin, height: HoroSize.touchMin)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.tint(.white.opacity(0.5)).interactive(), in: .circle)
+            .accessibilityLabel("Nuovo cliente")
+        }
+        .padding(.top, HoroSpacing.m)
     }
 
     @ViewBuilder

@@ -12,7 +12,7 @@ final class ClientsUITests: XCTestCase {
         app.launchArguments += ["-HoroAIUITestSession", "ready"]
         app.launch()
         app.buttons["Clienti"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Clienti"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Clienti"].waitForExistence(timeout: 5))
         return app
     }
 
@@ -50,7 +50,7 @@ final class ClientsUITests: XCTestCase {
     func testNewClientNeedsNameAndConsentThenOpensHerCard() {
         let app = openClients()
 
-        app.navigationBars["Clienti"].buttons["Nuovo cliente"].tap()
+        app.buttons["Nuovo cliente"].tap()
         let save = app.buttons["Salva la scheda"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
