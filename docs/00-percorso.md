@@ -46,7 +46,7 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 - [x] Schermate di accesso: Avvio, Benvenuto, Accedi, Crea account, Conferma email, Recupera l'accesso
 - [x] Configura il salone (passo 1): crea salone e titolare in un'unica scrittura
 - [ ] Accedi con Apple
-- [ ] Face ID per riaprire l'app
+- [x] Face ID per riaprire l'app (all'apertura e dopo un minuto fuori dall'app; senza codice sull'iPhone l'app resta bloccata)
 - [ ] Invito dei collaboratori
 - [ ] Cancellazione dell'account ed esportazione dei dati
 
@@ -61,9 +61,9 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 
 ## Tappa 6 · Horo AI
 
-- [ ] Funzione server con chiave segreta in Secret Manager
-- [ ] Limiti di utilizzo per utente
-- [ ] Invio di soli dati tecnici, mai dati personali
+- [x] Funzione server con chiave segreta in Secret Manager
+- [x] Limiti di utilizzo per utente
+- [x] Invio di soli dati tecnici, mai dati personali
 
 ## Tappa 7 · Prova sul campo
 

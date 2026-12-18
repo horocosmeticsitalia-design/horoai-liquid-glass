@@ -4,6 +4,7 @@ import UserNotifications
 @main
 struct HoroAIApp: App {
     @State private var session: AppSession
+    @State private var lock: AppLock
     /// Tenuto qui per tutta la vita dell'app: iOS lo ricorda solo in modo debole.
     private let notificationPresenter = PosaNotificationPresenter()
 
@@ -12,15 +13,29 @@ struct HoroAIApp: App {
         HoroFont.applyNavigationBarStyle()
         UNUserNotificationCenter.current().delegate = notificationPresenter
         _session = State(initialValue: Self.makeSession())
+        _lock = State(initialValue: Self.makeLock())
     }
 
     var body: some Scene {
         WindowGroup {
             SessionRootView()
                 .environment(session)
+                .appLock(lock, session: session)
                 .privacyShield()
                 .task { session.start() }
         }
+    }
+
+    private static func makeLock() -> AppLock {
+        #if DEBUG
+        if UITestSession.isRunning {
+            // Nei test l'app parte sbloccata, salvo `-HoroAIUITestLock locked`:
+            // la prima richiesta automatica viene annullata, il pulsante sblocca.
+            let locked = ProcessInfo.processInfo.arguments.contains("-HoroAIUITestLock")
+            return AppLock(authenticator: FakeDeviceAuthenticator(results: [.cancelled, .unlocked]), startsLocked: locked)
+        }
+        #endif
+        return AppLock(authenticator: LocalDeviceAuthenticator())
     }
 
     private static func makeSession() -> AppSession {

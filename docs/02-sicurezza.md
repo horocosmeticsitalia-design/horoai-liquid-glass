@@ -20,7 +20,7 @@ Prima del lancio ogni casella deve essere spuntata, con il riferimento a dove è
 
 - [ ] Accesso con Apple ed email con link, niente password deboli gestite da noi
 - [ ] Token solo nel Keychain, accessibili solo con dispositivo sbloccato e non trasferibili su altri dispositivi
-- [ ] Face ID / codice per riaprire l'app dopo un periodo in background
+- [x] Face ID / codice per riaprire l'app dopo un periodo in background (1 minuto)
 - [ ] Uscita dall'account cancella token e dati locali
 - [ ] Protezione dall'enumerazione delle email attiva in Firebase Authentication
 
