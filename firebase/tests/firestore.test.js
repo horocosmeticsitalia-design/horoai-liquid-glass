@@ -421,3 +421,53 @@ describe('Profilo utente', () => {
     await assertFails(updateDoc(doc(verified(env, 'carla').firestore(), 'salons/salonA'), { workMode: 'solo' }));
   });
 });
+
+describe('Squadra e inviti', () => {
+  test('gli inviti e i tentativi li gestisce solo il server', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'alice').firestore();
+    await assertFails(getDoc(doc(db, 'invites/abc')));
+    await assertFails(getDocs(query(collection(db, 'invites'), where('salonId', '==', 'salonA'))));
+    await assertFails(setDoc(doc(db, 'invites/abc'), { salonId: 'salonA', jobRole: 'colorista' }));
+    await assertFails(getDoc(doc(db, 'inviteAttempts/alice')));
+    await assertFails(setDoc(doc(db, 'inviteAttempts/alice'), { day: '2026-12-18', count: 0 }));
+  });
+
+  test('chi è nella squadra vede la squadra; chi è fuori no', async () => {
+    await seedSalon(env);
+    await assertSucceeds(getDocs(collection(verified(env, 'carla').firestore(), 'salons/salonA/members')));
+    await assertSucceeds(getDocs(collection(verified(env, 'alice').firestore(), 'salons/salonA/members')));
+    await assertFails(getDocs(collection(verified(env, 'mallory').firestore(), 'salons/salonA/members')));
+  });
+
+  test('nessuno entra in un salone esistente scrivendo da solo la propria appartenenza', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'mallory').firestore();
+    await assertFails(setDoc(doc(db, 'salons/salonA/members/mallory'), { role: 'owner', jobRole: 'titolare', joinedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(db, 'salons/salonA/members/mallory'), { role: 'member', jobRole: 'colorista', joinedAt: serverTimestamp() }));
+  });
+
+  test('chi è nella squadra non si promuove e non toglie gli altri; nemmeno il titolare dall\'app', async () => {
+    await seedSalon(env);
+    const carla = verified(env, 'carla').firestore();
+    await assertFails(updateDoc(doc(carla, 'salons/salonA/members/carla'), { role: 'owner' }));
+    await assertFails(deleteDoc(doc(carla, 'salons/salonA/members/alice')));
+    const alice = verified(env, 'alice').firestore();
+    await assertFails(deleteDoc(doc(alice, 'salons/salonA/members/carla')));
+    await assertFails(updateDoc(doc(alice, 'salons/salonA/members/carla'), { role: 'owner' }));
+  });
+
+  test('chi è nella squadra lavora sulle clienti ma non le elimina', async () => {
+    await seedSalon(env);
+    const carla = verified(env, 'carla').firestore();
+    await assertSucceeds(getDoc(doc(carla, 'salons/salonA/clients/c1')));
+    await assertSucceeds(setDoc(doc(carla, 'salons/salonA/clients/c2'), validClient('carla')));
+    await assertFails(deleteDoc(doc(carla, 'salons/salonA/clients/c1')));
+  });
+
+  test('chi è nella squadra non cambia nome e modo di lavorare del salone', async () => {
+    await seedSalon(env);
+    const carla = verified(env, 'carla').firestore();
+    await assertFails(updateDoc(doc(carla, 'salons/salonA'), { name: 'Salone Carla' }));
+  });
+});

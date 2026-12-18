@@ -27,6 +27,9 @@ Questo documento è una base tecnica, non una consulenza legale: prima del lanci
 | Nome nel profilo, salone di appartenenza | Utente (colorista) | Mostrare chi sei e aprire il tuo salone all'avvio | Personale | Firestore `users/{uid}` | No |
 | Nome del salone, modo di lavorare (da soli / squadra) | Salone | Configurare l'app per il salone | Aziendale | Firestore `salons/{id}` | No |
 | Ruolo di lavoro (titolare, colorista, collaboratore) | Utente (colorista) | Adattare l'app al lavoro di ognuno | Personale | Firestore `salons/{id}/members/{uid}` | No |
+| Nome nella squadra | Utente (colorista) | Far vedere alla squadra chi lavora nel salone. Lo copia il server dal profilo quando si entra o si invita | Personale | Firestore `salons/{id}/members/{uid}` | No |
+| Inviti (impronta del codice, salone, ruolo, scadenza) | Salone | Far entrare una persona nella squadra. Il codice vero non viene salvato; l'invito si cancella quando viene usato o, scaduto, al successivo invito | Tecnico | Firestore `invites/{impronta}`, solo server | No |
+| Tentativi di codice del giorno | Utente (colorista) | Bloccare chi prova a indovinare i codici (10 al giorno) | Tecnico | Firestore `inviteAttempts/{uid}`, solo server | No |
 | Domande a Horo AI e risposte | Utente (colorista) | Consigli su formule e trattamenti. La conversazione vive solo sul telefono finché Horo AI è aperto: il server non la salva | Tecnico (il colorista non deve scriverci dati personali) | Non salvate | Sì, è la domanda stessa |
 | Contatore delle domande di oggi | Utente (colorista) | Limite di 30 domande al giorno. Lo legge e lo scrive solo il server | Tecnico | Firestore `aiUsage/{uid}` | No |
 

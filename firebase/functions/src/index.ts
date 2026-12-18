@@ -8,6 +8,7 @@ import { onCall } from 'firebase-functions/v2/https';
 import { handleAsk } from './assistant/handler.js';
 import { createAnthropicModel, type AskModel } from './assistant/model.js';
 import { handleDeleteAccount, handleDeleteClient, type DeletionDeps } from './privacy/deletion.js';
+import { handleAcceptInvite, handleCreateInvite, handleRemoveMember, type TeamDeps } from './team/invites.js';
 
 initializeApp();
 
@@ -80,3 +81,24 @@ export const deleteClient = onCall(privacyOptions, (request) => handleDeleteClie
 
 /** Elimina l'account e i saloni di cui si è l'unica persona. */
 export const deleteAccount = onCall(privacyOptions, (request) => handleDeleteAccount(request.auth, request.data, deletionDeps()));
+
+function teamDeps(): TeamDeps {
+  return { db: getFirestore(), now: () => new Date() };
+}
+
+const teamOptions = {
+  region: 'europe-west1',
+  enforceAppCheck,
+  timeoutSeconds: 30,
+  memory: '256MiB' as const,
+  maxInstances: 3,
+};
+
+/** Il titolare crea un codice di invito per la squadra. */
+export const createInvite = onCall(teamOptions, (request) => handleCreateInvite(request.auth, request.data, teamDeps()));
+
+/** Una persona entra nel salone con il codice di invito. */
+export const acceptInvite = onCall(teamOptions, (request) => handleAcceptInvite(request.auth, request.data, teamDeps()));
+
+/** Il titolare toglie una persona dalla squadra. */
+export const removeMember = onCall(teamOptions, (request) => handleRemoveMember(request.auth, request.data, teamDeps()));

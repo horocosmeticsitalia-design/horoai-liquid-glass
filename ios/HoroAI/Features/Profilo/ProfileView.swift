@@ -13,6 +13,7 @@ struct ProfileView: View {
     @State private var isLearnPresented = false
     @State private var isSignOutPresented = false
     @State private var isDeleteAccountPresented = false
+    @State private var teamCount: Int?
 
     var body: some View {
         ScreenScaffold(title: "Profilo") {
@@ -27,7 +28,7 @@ struct ProfileView: View {
             SettingsGroup(title: "Salone") {
                 SettingsRow(title: "Nome", value: salon?.name ?? "–")
                 SettingsRow(title: "Come lavori", value: workModeText)
-                SettingsRow(title: "Squadra", value: String(localized: "Solo tu"))
+                SettingsLinkRow(title: "Squadra", value: teamText) { TeamView() }
             }
 
             SettingsGroup(title: "Horo AI") {
@@ -128,6 +129,14 @@ struct ProfileView: View {
         }
     }
 
+    private var teamText: String {
+        switch teamCount {
+        case nil: "–"
+        case 1: String(localized: "Solo tu")
+        case let count?: String(localized: "\(count) persone")
+        }
+    }
+
     private func onOff(_ value: Bool) -> String {
         value ? String(localized: "Attivo") : String(localized: "Spento")
     }
@@ -136,6 +145,7 @@ struct ProfileView: View {
         do throws(AccountError) {
             salon = try await session.salonProfile()
             loadError = nil
+            teamCount = (try? await session.teamMembers())?.count
         } catch {
             loadError = error
         }
@@ -248,6 +258,7 @@ private struct SettingsButtonRow: View {
 /// Riga che apre una pagina.
 private struct SettingsLinkRow<Destination: View>: View {
     let title: LocalizedStringKey
+    var value: String?
     @ViewBuilder var destination: Destination
 
     var body: some View {
@@ -258,7 +269,12 @@ private struct SettingsLinkRow<Destination: View>: View {
                 Text(title)
                     .font(HoroFont.input)
                     .foregroundStyle(HoroColor.ink)
-                Spacer()
+                Spacer(minLength: HoroSpacing.s)
+                if let value {
+                    Text(verbatim: value)
+                        .font(HoroFont.bodySmall)
+                        .foregroundStyle(HoroColor.ink2)
+                }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(HoroColor.ink3)
@@ -323,7 +339,7 @@ struct PrivacyView: View {
                 PrivacyCard(
                     systemImage: "square.and.arrow.up",
                     title: "Esportare e cancellare",
-                    message: "Puoi chiedere in ogni momento una copia dei dati o la loro cancellazione. Presto lo farai direttamente da qui."
+                    message: "Esporti o elimini una cliente dalla sua scheda, con il pulsante in alto a destra. Il tuo account lo elimini da Profilo › Elimina account."
                 )
             }
             .padding(.horizontal, HoroSpacing.screen)
@@ -369,6 +385,7 @@ private struct PrivacyCard: View {
     ProfileView()
         .environment(AppSession.preview())
         .environment(FormulasModel.preview())
+        .environment(ClientsModel.preview())
         .environment(ChromeState())
         .environment(AppLock(authenticator: FakeDeviceAuthenticator(), startsLocked: false))
 }

@@ -53,7 +53,7 @@ export async function seedSalon(env, { salonId = 'salonA', owner = 'alice', staf
     const db = ctx.firestore();
     await setDoc(doc(db, `salons/${salonId}`), { name: 'Salone A', ownerUid: owner, workMode: 'team', createdAt: Timestamp.now() });
     await setDoc(doc(db, `salons/${salonId}/members/${owner}`), { role: 'owner', jobRole: 'titolare', joinedAt: Timestamp.now() });
-    if (staff) await setDoc(doc(db, `salons/${salonId}/members/${staff}`), { role: 'colorist', jobRole: 'colorista', joinedAt: Timestamp.now() });
+    if (staff) await setDoc(doc(db, `salons/${salonId}/members/${staff}`), { role: 'member', jobRole: 'colorista', displayName: 'Carla', joinedAt: Timestamp.now() });
     if (client) {
       await setDoc(doc(db, `salons/${salonId}/clients/${client}`), {
         firstName: 'Giulia', lastName: 'Rinaldi', tone: '6.3',

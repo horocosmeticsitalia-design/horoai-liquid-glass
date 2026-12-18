@@ -19,7 +19,7 @@ enum PrivacyError: Error, Equatable {
         case .recentLoginRequired:
             String(localized: "Per sicurezza inserisci di nuovo la password e riprova.")
         case .salonHasMembers:
-            String(localized: "Nel tuo salone lavorano altre persone: prima passa il salone a un'altra titolare o togli i collaboratori.")
+            String(localized: "Nel tuo salone lavorano altre persone: prima toglile dalla squadra, da Profilo › Squadra.")
         case .account(let error):
             error.message
         case .unknown:
