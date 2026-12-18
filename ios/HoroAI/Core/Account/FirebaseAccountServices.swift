@@ -144,6 +144,18 @@ final class FirebaseAuthService: AuthService {
         }
     }
 
+    func reauthenticate(password: String) async throws(AccountError) {
+        guard let user = auth.currentUser, let email = user.email else { throw .invalidCredentials }
+        do {
+            let credential = EmailAuthProvider.credential(withEmail: email, password: password)
+            try await user.reauthenticate(with: credential)
+            // Token nuovo: il server vede che l'accesso è appena avvenuto.
+            _ = try await user.getIDTokenResult(forcingRefresh: true)
+        } catch {
+            throw FirebaseErrorMapper.map(error)
+        }
+    }
+
     func sendPasswordReset(email: String) async throws(AccountError) {
         do {
             try await auth.sendPasswordReset(withEmail: email)

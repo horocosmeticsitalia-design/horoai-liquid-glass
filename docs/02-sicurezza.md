@@ -67,7 +67,7 @@ Prima del lancio ogni casella deve essere spuntata, con il riferimento a dove è
 ## Privacy (MASVS-PRIVACY)
 
 - [ ] Consensi registrati per cliente (foto, trattamento dati)
-- [ ] Esportazione e cancellazione completa dei dati di una cliente e di un salone
+- [x] Esportazione e cancellazione completa dei dati di una cliente (scheda cliente) e cancellazione dell'account con il salone (Profilo). Esportazione dell'intero salone: da fare
 - [ ] Privacy manifest di Apple (`PrivacyInfo.xcprivacy`) compilato
 - [ ] Etichette privacy dell'App Store coerenti con i dati reali
 - [ ] Informativa privacy pubblicata e accordo sul trattamento dei dati con i saloni

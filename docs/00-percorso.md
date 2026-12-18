@@ -48,7 +48,7 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 - [ ] Accedi con Apple
 - [x] Face ID per riaprire l'app (all'apertura e dopo un minuto fuori dall'app; senza codice sull'iPhone l'app resta bloccata)
 - [ ] Invito dei collaboratori
-- [ ] Cancellazione dell'account ed esportazione dei dati
+- [x] Cancellazione dell'account ed esportazione dei dati
 
 ## Tappa 5 · Schermate
 

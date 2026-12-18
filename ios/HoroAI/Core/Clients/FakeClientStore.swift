@@ -104,6 +104,13 @@ final class FakeClientStore: ClientStore, FormulaStore {
         notify()
     }
 
+    /// Come farebbe il server dopo `deleteClient`: la scheda sparisce con il suo storico.
+    func removeClient(id clientID: String) {
+        clients.removeAll { $0.id == clientID }
+        services[clientID] = nil
+        notify()
+    }
+
     // MARK: Ricette e formule
 
     func observeRecipes(

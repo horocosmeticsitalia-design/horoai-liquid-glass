@@ -6,7 +6,12 @@ struct ClientDetailView: View {
 
     @Environment(ClientsModel.self) private var model
     @Environment(ChromeState.self) private var chrome
+    @Environment(AppSession.self) private var session
+    @Environment(\.dismiss) private var dismiss
     @State private var isFreeServicePresented = false
+    @State private var isDeletePresented = false
+    @State private var isDeleting = false
+    @State private var deleteError: PrivacyError?
     @State private var history = ServiceHistory()
     /// Il nome in alto compare solo quando quello grande è uscito dallo schermo.
     @State private var showsBarTitle = false
@@ -38,6 +43,83 @@ struct ClientDetailView: View {
         .sheet(isPresented: $isFreeServicePresented) {
             FreeServiceSheet(clientID: clientID)
                 .presentationDetents([.large])
+        }
+        .toolbar {
+            if let client = model.client(id: clientID) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    moreMenu(client)
+                }
+            }
+        }
+        .confirmationDialog(
+            deleteQuestion,
+            isPresented: $isDeletePresented,
+            titleVisibility: .visible
+        ) {
+            Button("Elimina per sempre", role: .destructive) { delete() }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text("Si cancellano scheda, storico delle formule, timer e foto. Non si può annullare: se ti servono, esporta prima i dati.")
+        }
+        .alert(
+            "Scheda non eliminata",
+            isPresented: Binding(get: { deleteError != nil }, set: { if !$0 { deleteError = nil } }),
+            presenting: deleteError
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { error in
+            Text(error.message)
+        }
+    }
+
+    private var deleteQuestion: String {
+        guard let client = model.client(id: clientID) else { return "" }
+        return String(localized: "Vuoi eliminare \(client.fullName)?")
+    }
+
+    /// Esporta i dati ed elimina la cliente: le due azioni del GDPR.
+    @ViewBuilder
+    private func moreMenu(_ client: Client) -> some View {
+        if isDeleting {
+            ProgressView()
+                .accessibilityLabel("Eliminazione in corso")
+        } else {
+            Menu {
+                ShareLink(
+                    item: ClientExport(client: client, services: services),
+                    preview: SharePreview(Text("Dati di \(client.fullName)"))
+                ) {
+                    Label("Esporta i dati", systemImage: "square.and.arrow.up")
+                }
+                .disabled(isLoadingServices)
+                Button("Elimina cliente", systemImage: "trash", role: .destructive) {
+                    isDeletePresented = true
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(HoroColor.ink)
+                    .frame(width: HoroSize.touchMin, height: HoroSize.touchMin)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel("Altre azioni")
+        }
+    }
+
+    private func delete() {
+        guard let client = model.client(id: clientID) else { return }
+        let name = client.firstName
+        isDeleting = true
+        Task {
+            do throws(PrivacyError) {
+                try await session.deleteClient(id: clientID)
+                isDeleting = false
+                model.toast = Toast(text: String(localized: "Scheda di \(name) eliminata."))
+                dismiss()
+            } catch {
+                isDeleting = false
+                deleteError = error
+            }
         }
     }
 
@@ -289,5 +371,6 @@ private struct ServiceRow: View {
     .environment(ClientsModel.preview())
     .environment(TimersModel.preview())
     .environment(ChromeState())
+    .environment(AppSession.preview())
 }
 #endif

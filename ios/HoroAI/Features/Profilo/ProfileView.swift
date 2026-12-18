@@ -12,6 +12,7 @@ struct ProfileView: View {
     @State private var loadError: AccountError?
     @State private var isLearnPresented = false
     @State private var isSignOutPresented = false
+    @State private var isDeleteAccountPresented = false
 
     var body: some View {
         ScreenScaffold(title: "Profilo") {
@@ -54,6 +55,9 @@ struct ProfileView: View {
                 SettingsButtonRow(title: "Esci", value: nil, tint: HoroColor.statusBadText, showsChevron: false) {
                     isSignOutPresented = true
                 }
+                SettingsButtonRow(title: "Elimina account", value: nil, tint: HoroColor.statusBadText) {
+                    isDeleteAccountPresented = true
+                }
             }
 
             Text(verbatim: "Horo AI \(Self.version)")
@@ -62,6 +66,9 @@ struct ProfileView: View {
                 .frame(maxWidth: .infinity)
         }
         .task { await load() }
+        .sheet(isPresented: $isDeleteAccountPresented) {
+            DeleteAccountView(salon: salon)
+        }
         .sheet(isPresented: $isLearnPresented) {
             LearnSheet(recipesCount: formulas.recipes.count)
                 .presentationDetents([.medium])

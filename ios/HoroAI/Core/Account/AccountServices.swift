@@ -15,6 +15,8 @@ protocol AuthService: AnyObject {
     /// così le regole del database vedono l'email confermata.
     func reloadUser() async throws(AccountError) -> AccountUser?
     func sendPasswordReset(email: String) async throws(AccountError)
+    /// Chiede di nuovo la password: serve prima delle operazioni che non si possono annullare.
+    func reauthenticate(password: String) async throws(AccountError)
     func signOut()
 }
 
