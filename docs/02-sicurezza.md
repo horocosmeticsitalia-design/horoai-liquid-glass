@@ -18,7 +18,7 @@ Prima del lancio ogni casella deve essere spuntata, con il riferimento a dove è
 
 ## Autenticazione (MASVS-AUTH)
 
-- [ ] Accesso con Apple ed email con link, niente password deboli gestite da noi
+- [x] Accesso con Apple (con nonce casuale e revoca del token quando si elimina l'account) oppure email e password con regole di robustezza. Email con link: non previsto
 - [ ] Token solo nel Keychain, accessibili solo con dispositivo sbloccato e non trasferibili su altri dispositivi
 - [x] Face ID / codice per riaprire l'app dopo un periodo in background (1 minuto)
 - [ ] Uscita dall'account cancella token e dati locali

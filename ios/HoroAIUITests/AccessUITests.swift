@@ -18,7 +18,7 @@ final class AccessUITests: XCTestCase {
     func testWrongPasswordShowsGenericError() {
         let app = launchSignedOut()
 
-        app.buttons["Accedi"].firstMatch.tap()
+        app.buttons["Accedi con email"].tap()
         let email = app.textFields["Email"]
         XCTAssertTrue(email.waitForExistence(timeout: 5))
         email.tap()
@@ -65,10 +65,20 @@ final class AccessUITests: XCTestCase {
     }
 
     @MainActor
+    func testWelcomeOffersSignInWithApple() {
+        let app = launchSignedOut()
+        let apple = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Apple'")).firstMatch
+        XCTAssertTrue(apple.waitForExistence(timeout: 5), "C'è il pulsante di Apple")
+        XCTAssertTrue(apple.isHittable)
+        XCTAssertTrue(app.buttons["Inizia"].exists)
+        XCTAssertTrue(app.buttons["Accedi con email"].exists)
+    }
+
+    @MainActor
     func testPasswordResetGivesTheSameAnswerForAnyEmail() {
         let app = launchSignedOut()
 
-        app.buttons["Accedi"].firstMatch.tap()
+        app.buttons["Accedi con email"].tap()
         let forgot = app.buttons["Hai dimenticato la password?"]
         XCTAssertTrue(forgot.waitForExistence(timeout: 5))
         forgot.tap()

@@ -43,6 +43,10 @@ enum FirebaseErrorMapper {
                 return .weakPassword
             case .invalidEmail, .invalidRecipientEmail:
                 return .invalidEmail
+            case .accountExistsWithDifferentCredential, .credentialAlreadyInUse:
+                return .differentSignInMethod
+            case .userMismatch:
+                return .wrongAppleID
             case .networkError:
                 return .network
             case .tooManyRequests:
@@ -122,6 +126,51 @@ final class FirebaseAuthService: AuthService {
         return Self.account(user)
     }
 
+    func signInWithApple(_ apple: AppleCredential) async throws(AccountError) -> AccountUser {
+        let credential = OAuthProvider.appleCredential(
+            withIDToken: apple.idToken,
+            rawNonce: apple.rawNonce,
+            fullName: apple.fullName
+        )
+        let user: User
+        do {
+            user = try await auth.signIn(with: credential).user
+        } catch {
+            throw FirebaseErrorMapper.map(error)
+        }
+        // Apple dà il nome solo al primo accesso: si salva nel profilo.
+        let name = apple.fullName.map { PersonNameComponentsFormatter.localizedString(from: $0, style: .default) } ?? ""
+        if (user.displayName ?? "").isEmpty, !name.isEmpty {
+            do {
+                let change = user.createProfileChangeRequest()
+                change.displayName = String(name.prefix(AccountValidation.nameMaxLength))
+                try await change.commitChanges()
+            } catch {
+                Log.account.error("Nome del profilo non salvato")
+            }
+        }
+        return Self.account(auth.currentUser ?? user)
+    }
+
+    func reauthenticate(apple: AppleCredential) async throws(AccountError) {
+        guard let user = auth.currentUser else { throw .invalidCredentials }
+        let credential = OAuthProvider.appleCredential(withIDToken: apple.idToken, rawNonce: apple.rawNonce, fullName: nil)
+        do {
+            try await user.reauthenticate(with: credential)
+            _ = try await user.getIDTokenResult(forcingRefresh: true)
+        } catch {
+            throw FirebaseErrorMapper.map(error)
+        }
+    }
+
+    func revokeApple(authorizationCode: String) async throws(AccountError) {
+        do {
+            try await auth.revokeToken(withAuthorizationCode: authorizationCode)
+        } catch {
+            throw FirebaseErrorMapper.map(error)
+        }
+    }
+
     func sendVerificationEmail() async throws(AccountError) {
         guard let user = auth.currentUser else { throw .invalidCredentials }
         do {
@@ -180,7 +229,8 @@ final class FirebaseAuthService: AuthService {
             uid: user.uid,
             email: user.email ?? "",
             displayName: user.displayName ?? "",
-            isEmailVerified: user.isEmailVerified
+            isEmailVerified: user.isEmailVerified,
+            signsInWithApple: user.providerData.contains { $0.providerID == "apple.com" }
         )
     }
 }

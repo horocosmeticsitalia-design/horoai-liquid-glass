@@ -24,6 +24,7 @@ Questo documento è una base tecnica, non una consulenza legale: prima del lanci
 | Timer di posa (etichetta tecnica, durata, inizio, pausa, cliente collegata) | Salone | Seguire le pose in corso; si cancella a posa chiusa | Tecnico | Firestore `salons/{id}/timers` | No |
 | Da richiamare (sì/no) | Cliente | Ricordare al salone chi richiamare | Personale | Firestore | No |
 | Email, nome | Utente (colorista) | Accesso | Personale | Authentication | No |
+| Identificativo Apple, email (anche quella nascosta di Apple) | Utente (colorista) | Accesso con Apple. Il nome arriva solo al primo accesso e finisce nel profilo; quando si elimina l'account si revoca l'accesso con Apple | Personale | Authentication | No |
 | Nome nel profilo, salone di appartenenza | Utente (colorista) | Mostrare chi sei e aprire il tuo salone all'avvio | Personale | Firestore `users/{uid}` | No |
 | Nome del salone, modo di lavorare (da soli / squadra) | Salone | Configurare l'app per il salone | Aziendale | Firestore `salons/{id}` | No |
 | Ruolo di lavoro (titolare, colorista, collaboratore) | Utente (colorista) | Adattare l'app al lavoro di ognuno | Personale | Firestore `salons/{id}/members/{uid}` | No |
