@@ -101,7 +101,7 @@ final class FakeSalonService: SalonService {
 }
 
 /// Avvio dei test dell'interfaccia con una sessione finta:
-/// `-HoroAIUITestSession signedOut` oppure `-HoroAIUITestSession ready`.
+/// `-HoroAIUITestSession signedOut`, `setup` oppure `ready`.
 enum UITestSession {
     static var isRunning: Bool {
         ProcessInfo.processInfo.arguments.contains("-HoroAIUITestSession")
@@ -137,7 +137,23 @@ enum UITestSession {
                 timerStore: FakeTimerStore(timers: (screen == "today" || screen?.hasPrefix("timers") == true) ? FakeTimerStore.sampleTimers : []),
                 posaNotifier: FakePosaNotifier(),
                 assistant: FakeAssistantService(),
-                privacy: privacy
+                privacy: privacy,
+                team: FakeTeamService()
+            )
+        case "setup":
+            // Email confermata ma ancora senza salone: Configura il salone o entra con un codice.
+            let user = AccountUser(uid: "uid-new", email: "marta@example.com", displayName: "Marta", isEmailVerified: true)
+            let store = FakeClientStore()
+            return AppSession(
+                auth: FakeAuthService(user: user),
+                salons: FakeSalonService(),
+                clientStore: store,
+                formulaStore: store,
+                timerStore: FakeTimerStore(),
+                posaNotifier: FakePosaNotifier(),
+                assistant: FakeAssistantService(),
+                privacy: FakePrivacyService(),
+                team: FakeTeamService()
             )
         default:
             let store = FakeClientStore(clients: [], recipes: [])
@@ -149,7 +165,8 @@ enum UITestSession {
                 timerStore: FakeTimerStore(),
                 posaNotifier: FakePosaNotifier(),
                 assistant: FakeAssistantService(),
-                privacy: FakePrivacyService()
+                privacy: FakePrivacyService(),
+                team: FakeTeamService()
             )
         }
     }
@@ -197,7 +214,8 @@ extension AppSession {
             timerStore: FakeTimerStore(timers: FakeTimerStore.sampleTimers),
             posaNotifier: FakePosaNotifier(),
             assistant: FakeAssistantService(),
-            privacy: FakePrivacyService()
+            privacy: FakePrivacyService(),
+            team: FakeTeamService()
         )
     }
 }

@@ -24,7 +24,7 @@ enum FirebaseSetup {
 }
 
 enum Log {
-    static let account = Logger(subsystem: "com.horocosmetics.horoai", category: "account")
+    nonisolated static let account = Logger(subsystem: "com.horocosmetics.horoai", category: "account")
 }
 
 /// Traduce gli errori di Firebase in errori dell'app. Nei log finisce solo il codice numerico.

@@ -47,7 +47,7 @@ Prima di scrivere codice si mettono in sicurezza gli account. Se un hacker entra
 - [x] Configura il salone (passo 1): crea salone e titolare in un'unica scrittura
 - [ ] Accedi con Apple
 - [x] Face ID per riaprire l'app (all'apertura e dopo un minuto fuori dall'app; senza codice sull'iPhone l'app resta bloccata)
-- [ ] Invito dei collaboratori
+- [x] Invito dei collaboratori
 - [x] Cancellazione dell'account ed esportazione dei dati
 
 ## Tappa 5 · Schermate

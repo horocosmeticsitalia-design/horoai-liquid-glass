@@ -9,6 +9,8 @@ struct HoroField: View {
         case password
         case newPassword
         case organization
+        /// Codici da copiare: maiuscole, niente correzioni automatiche.
+        case code
     }
 
     let label: LocalizedStringKey
@@ -109,6 +111,12 @@ struct HoroField: View {
             TextField("", text: $text)
                 .textContentType(.organizationName)
                 .textInputAutocapitalization(.words)
+        case .code:
+            TextField("", text: $text)
+                .textContentType(.oneTimeCode)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .monospaced()
         }
     }
 }

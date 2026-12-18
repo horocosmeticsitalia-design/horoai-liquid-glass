@@ -38,6 +38,8 @@ final class AppSession {
     let assistant: (any AssistantService)?
     /// Cancellazioni complete (clienti, account) tramite il server.
     let privacy: (any PrivacyService)?
+    /// Squadra del salone: inviti e appartenenze tramite il server.
+    let team: (any TeamService)?
     private var generation = 0
 
     init(
@@ -48,7 +50,8 @@ final class AppSession {
         timerStore: (any TimerStore)? = nil,
         posaNotifier: any PosaNotifying = LocalPosaNotifier(),
         assistant: (any AssistantService)? = nil,
-        privacy: (any PrivacyService)? = nil
+        privacy: (any PrivacyService)? = nil,
+        team: (any TeamService)? = nil
     ) {
         self.auth = auth
         self.salons = salons
@@ -58,6 +61,7 @@ final class AppSession {
         self.posaNotifier = posaNotifier
         self.assistant = assistant
         self.privacy = privacy
+        self.team = team
         if auth == nil || salons == nil {
             state = .misconfigured
         }
@@ -152,6 +156,32 @@ final class AppSession {
         )
         generation += 1
         state = .ready(salonID: salonID)
+    }
+
+    /// Entra nel salone di un titolare con il codice di invito ricevuto.
+    func joinSalon(code: String) async throws(TeamError) {
+        guard let team, let user, user.isEmailVerified, state == .settingUpSalon else { throw .notAllowed }
+        let salonID = try await team.acceptInvite(code: code)
+        generation += 1
+        state = .ready(salonID: salonID)
+    }
+
+    /// Le persone del salone aperto.
+    func teamMembers() async throws(TeamError) -> [TeamMember] {
+        guard case .ready(let salonID) = state, let team else { throw .notAllowed }
+        return try await team.members(salonID: salonID)
+    }
+
+    /// Un codice nuovo per far entrare una persona. Il server lo permette solo al titolare.
+    func createInvite(jobRole: JobRole) async throws(TeamError) -> TeamInvite {
+        guard case .ready(let salonID) = state, let team else { throw .notAllowed }
+        return try await team.createInvite(salonID: salonID, jobRole: jobRole)
+    }
+
+    /// Toglie una persona dalla squadra. Il server lo permette solo al titolare.
+    func removeMember(uid memberUID: String) async throws(TeamError) {
+        guard case .ready(let salonID) = state, let team else { throw .notAllowed }
+        try await team.removeMember(salonID: salonID, memberUID: memberUID)
     }
 
     /// Il salone aperto, per il Profilo. Nil se non si è ancora dentro un salone.

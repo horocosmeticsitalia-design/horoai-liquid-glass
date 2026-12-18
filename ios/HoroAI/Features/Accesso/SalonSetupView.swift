@@ -11,6 +11,7 @@ struct SalonSetupView: View {
     @State private var isBusy = false
     @State private var showsErrors = false
     @State private var errorMessage: String?
+    @State private var isJoinPresented = false
 
     var body: some View {
         NavigationStack {
@@ -65,6 +66,12 @@ struct SalonSetupView: View {
                 }
                 .buttonStyle(.horoGold)
                 .disabled(isBusy)
+                Button("Hai un codice di invito?") { isJoinPresented = true }
+                    .buttonStyle(.horoLink)
+                    .disabled(isBusy)
+            }
+            .sheet(isPresented: $isJoinPresented) {
+                JoinSalonView()
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

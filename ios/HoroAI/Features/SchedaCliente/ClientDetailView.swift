@@ -12,6 +12,8 @@ struct ClientDetailView: View {
     @State private var isDeletePresented = false
     @State private var isDeleting = false
     @State private var deleteError: PrivacyError?
+    /// Solo il titolare vede "Elimina cliente": il server comunque lo verifica.
+    @State private var isOwner = false
     @State private var history = ServiceHistory()
     /// Il nome in alto compare solo quando quello grande è uscito dallo schermo.
     @State private var showsBarTitle = false
@@ -39,6 +41,7 @@ struct ClientDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .hidesHoroTabBar()
         .onAppear { history.follow(clientID: clientID, in: model) }
+        .task { isOwner = (try? await session.salonProfile())?.isOwner ?? false }
         .onDisappear { history.stop() }
         .sheet(isPresented: $isFreeServicePresented) {
             FreeServiceSheet(clientID: clientID)
@@ -92,8 +95,10 @@ struct ClientDetailView: View {
                     Label("Esporta i dati", systemImage: "square.and.arrow.up")
                 }
                 .disabled(isLoadingServices)
-                Button("Elimina cliente", systemImage: "trash", role: .destructive) {
-                    isDeletePresented = true
+                if isOwner {
+                    Button("Elimina cliente", systemImage: "trash", role: .destructive) {
+                        isDeletePresented = true
+                    }
                 }
             } label: {
                 Image(systemName: "ellipsis")
