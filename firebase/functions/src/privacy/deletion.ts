@@ -99,6 +99,18 @@ export async function handleDeleteAccount(auth: CallerAuth | undefined, data: un
     }
   }
 
+  // Ogni salone si segna "in chiusura" nella stessa transazione che ricontrolla la squadra:
+  // da quel momento nessun invito può far entrare qualcuno mentre si cancella.
+  for (const salon of owned.docs) {
+    await deps.db.runTransaction(async (tx) => {
+      const members = await tx.get(salon.ref.collection('members'));
+      if (members.docs.some((member) => member.id !== uid)) {
+        throw new HttpsError('failed-precondition', 'Nel salone lavorano altre persone.', { reason: 'salon-has-members' });
+      }
+      tx.update(salon.ref, { closing: true });
+    });
+  }
+
   for (const salon of owned.docs) {
     await deps.deleteFiles(`salons/${salon.id}/`);
     await deps.db.recursiveDelete(salon.ref);
