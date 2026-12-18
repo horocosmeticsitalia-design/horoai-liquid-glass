@@ -52,7 +52,8 @@ struct HoroAIApp: App {
             clientStore: FirestoreClientStore(),
             formulaStore: FirestoreFormulaStore(),
             timerStore: FirestoreTimerStore(),
-            assistant: FirebaseAssistantService()
+            assistant: FirebaseAssistantService(),
+            privacy: FirebasePrivacyService()
         )
     }
 }

@@ -37,7 +37,8 @@ Le note su allergie e cute possono rientrare tra i dati relativi alla salute (ar
 - **Minimizzazione:** si raccoglie solo ciò che serve al servizio. Niente data di nascita, indirizzo, documenti.
 - **Regione:** tutti i dati restano in Unione Europea.
 - **Conservazione:** clienti senza servizi da 24 mesi vengono segnalate al salone per la cancellazione.
-- **Diritti delle clienti:** dalla scheda cliente il salone può esportare (PDF/JSON) e cancellare tutti i dati, foto comprese.
+- **Diritti delle clienti:** dalla scheda cliente il titolare può esportare i dati (file JSON creato sul telefono e condiviso, nessuna copia salvata) e cancellarli. La cancellazione la fa il server (`deleteClient`, in Belgio): scheda, servizi, timer e foto, tutto insieme. Solo il titolare del salone può farlo.
+- **Cancellazione dell'account:** dal Profilo, con password e doppia conferma. Il server (`deleteAccount`) chiede un accesso degli ultimi 5 minuti, cancella il salone di cui sei titolare (clienti, servizi, timer, foto), il tuo profilo, il contatore di Horo AI e l'account. Se nel salone ci sono altri collaboratori, l'eliminazione si ferma e non cancella niente.
 - **Chiusura del salone:** cancellazione completa di tutti i dati entro 30 giorni dalla richiesta.
 
 ## Horo AI (assistente)

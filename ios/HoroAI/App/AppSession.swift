@@ -36,6 +36,8 @@ final class AppSession {
     let posaNotifier: any PosaNotifying
     /// Collegamento al server di Horo AI.
     let assistant: (any AssistantService)?
+    /// Cancellazioni complete (clienti, account) tramite il server.
+    let privacy: (any PrivacyService)?
     private var generation = 0
 
     init(
@@ -45,7 +47,8 @@ final class AppSession {
         formulaStore: (any FormulaStore)? = nil,
         timerStore: (any TimerStore)? = nil,
         posaNotifier: any PosaNotifying = LocalPosaNotifier(),
-        assistant: (any AssistantService)? = nil
+        assistant: (any AssistantService)? = nil,
+        privacy: (any PrivacyService)? = nil
     ) {
         self.auth = auth
         self.salons = salons
@@ -54,6 +57,7 @@ final class AppSession {
         self.timerStore = timerStore
         self.posaNotifier = posaNotifier
         self.assistant = assistant
+        self.privacy = privacy
         if auth == nil || salons == nil {
             state = .misconfigured
         }
@@ -154,6 +158,24 @@ final class AppSession {
     func salonProfile() async throws(AccountError) -> SalonProfile? {
         guard case .ready(let salonID) = state, let user, let salons else { return nil }
         return try await salons.salonProfile(salonID: salonID, uid: user.uid)
+    }
+
+    /// Elimina una cliente con storico, timer e foto. Il server lo permette solo al titolare.
+    func deleteClient(id clientID: String) async throws(PrivacyError) {
+        guard case .ready(let salonID) = state, let privacy else { throw .notAllowed }
+        try await privacy.deleteClient(salonID: salonID, clientID: clientID)
+    }
+
+    /// Elimina l'account: prima chiede di nuovo la password, poi il server cancella tutto, poi si esce.
+    func deleteAccount(password: String) async throws(PrivacyError) {
+        guard let auth, let privacy, user != nil else { throw .notAllowed }
+        do throws(AccountError) {
+            try await auth.reauthenticate(password: password)
+        } catch {
+            throw .account(error)
+        }
+        try await privacy.deleteAccount()
+        signOut()
     }
 
     func signOut() {

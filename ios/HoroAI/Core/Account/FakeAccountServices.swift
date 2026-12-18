@@ -39,6 +39,10 @@ final class FakeAuthService: AuthService {
         verificationEmailsSent += 1
     }
 
+    func reauthenticate(password: String) async throws(AccountError) {
+        guard currentUser != nil, password == registeredPassword else { throw .invalidCredentials }
+    }
+
     func reloadUser() async throws(AccountError) -> AccountUser? {
         guard let user = currentUser else { return nil }
         let reloaded = AccountUser(
@@ -123,6 +127,8 @@ enum UITestSession {
         case "ready":
             let user = AccountUser(uid: "uid-demo", email: "giulia@example.com", displayName: "Giulia", isEmailVerified: true)
             let store = FakeClientStore()
+            let privacy = FakePrivacyService()
+            privacy.onDeleteClient = { [weak store] id in store?.removeClient(id: id) }
             return AppSession(
                 auth: FakeAuthService(user: user),
                 salons: FakeSalonService(salons: ["uid-demo": "salon-demo"]),
@@ -130,7 +136,8 @@ enum UITestSession {
                 formulaStore: store,
                 timerStore: FakeTimerStore(timers: (screen == "today" || screen?.hasPrefix("timers") == true) ? FakeTimerStore.sampleTimers : []),
                 posaNotifier: FakePosaNotifier(),
-                assistant: FakeAssistantService()
+                assistant: FakeAssistantService(),
+                privacy: privacy
             )
         default:
             let store = FakeClientStore(clients: [], recipes: [])
@@ -141,7 +148,8 @@ enum UITestSession {
                 formulaStore: store,
                 timerStore: FakeTimerStore(),
                 posaNotifier: FakePosaNotifier(),
-                assistant: FakeAssistantService()
+                assistant: FakeAssistantService(),
+                privacy: FakePrivacyService()
             )
         }
     }
@@ -188,7 +196,8 @@ extension AppSession {
             formulaStore: store,
             timerStore: FakeTimerStore(timers: FakeTimerStore.sampleTimers),
             posaNotifier: FakePosaNotifier(),
-            assistant: FakeAssistantService()
+            assistant: FakeAssistantService(),
+            privacy: FakePrivacyService()
         )
     }
 }
