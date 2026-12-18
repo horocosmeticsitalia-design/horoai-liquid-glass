@@ -17,6 +17,7 @@ enum FirebaseSetup {
             Log.account.error("File di configurazione Firebase mancante")
             return false
         }
+        AppCheckSetup.install()
         FirebaseApp.configure(options: options)
         Auth.auth().languageCode = "it"
         return true

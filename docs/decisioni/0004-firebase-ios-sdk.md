@@ -3,7 +3,7 @@
 Data: 2026-12-16 · Stato: accettata
 
 ## Decisione
-- Dipendenza: `firebase-ios-sdk` (Google, open source, Apache 2.0) da https://github.com/firebase/firebase-ios-sdk, **versione fissata 13.3.0** (`exactVersion`) tramite Swift Package Manager. Prodotti usati: solo `FirebaseAuth`, `FirebaseFirestore` e `FirebaseFunctions` (per chiamare Horo AI, aggiunto il 2026-12-17, vedi 0005). Niente Analytics, niente Crashlytics, niente pubblicità.
+- Dipendenza: `firebase-ios-sdk` (Google, open source, Apache 2.0) da https://github.com/firebase/firebase-ios-sdk, **versione fissata 13.3.0** (`exactVersion`) tramite Swift Package Manager. Prodotti usati: solo `FirebaseAuth`, `FirebaseFirestore` e `FirebaseFunctions` (per chiamare Horo AI, aggiunto il 2026-12-17, vedi 0005) e `FirebaseAppCheck` (aggiunto il 2026-12-18, vedi 0007). Niente Analytics, niente Crashlytics, niente pubblicità.
 - Nell'elenco delle versioni compaiono anche librerie Google di statistiche e pubblicità (GoogleAppMeasurement, Google Ads): fanno parte del pacchetto Firebase ma non entrano nell'app, perché non usiamo i prodotti che le richiedono.
 - Le versioni esatte di tutte le librerie collegate sono scritte in `Package.resolved`, che sta nel repository. Un aggiornamento è una pull request a sé, con le note di rilascio lette.
 - Il file `GoogleService-Info.plist` (identifica il progetto `horoai-2`, non contiene segreti) si scarica con `firebase apps:sdkconfig` e si mette in `ios/HoroAI/Resources/`. È escluso da git. Senza il file l'app non si chiude: mostra un avviso.

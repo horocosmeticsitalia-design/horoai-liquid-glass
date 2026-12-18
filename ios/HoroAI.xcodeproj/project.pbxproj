@@ -10,6 +10,7 @@
 		A10000000000000000000701 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000801 /* FirebaseAuth */; };
 		A10000000000000000000702 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000802 /* FirebaseFirestore */; };
 		A10000000000000000000703 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000803 /* FirebaseFunctions */; };
+		A10000000000000000000704 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000804 /* FirebaseAppCheck */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,6 +35,7 @@
 		A10000000000000000000202 /* HoroAITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HoroAITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000203 /* HoroAIUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HoroAIUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000204 /* HoroAI.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HoroAI.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000205 /* HoroAI-Release.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HoroAI-Release.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -62,6 +64,7 @@
 				A10000000000000000000701 /* FirebaseAuth in Frameworks */,
 				A10000000000000000000702 /* FirebaseFirestore in Frameworks */,
 				A10000000000000000000703 /* FirebaseFunctions in Frameworks */,
+				A10000000000000000000704 /* FirebaseAppCheck in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -107,6 +110,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000204 /* HoroAI.entitlements */,
+				A10000000000000000000205 /* HoroAI-Release.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -134,6 +138,7 @@
 				A10000000000000000000801 /* FirebaseAuth */,
 				A10000000000000000000802 /* FirebaseFirestore */,
 				A10000000000000000000803 /* FirebaseFunctions */,
+				A10000000000000000000804 /* FirebaseAppCheck */,
 			);
 			productName = HoroAI;
 			productReference = A10000000000000000000201 /* HoroAI.app */;
@@ -444,7 +449,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/HoroAI.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Config/HoroAI-Release.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 65MRQ789NU;
@@ -614,6 +619,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000901 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFunctions;
+		};
+		A10000000000000000000804 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000901 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
