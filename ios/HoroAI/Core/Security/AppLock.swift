@@ -2,6 +2,7 @@ import Foundation
 import LocalAuthentication
 import Observation
 import os
+import SwiftUI
 
 extension Log {
     nonisolated static let security = Logger(subsystem: "com.horocosmetics.horoai", category: "security")
@@ -14,12 +15,12 @@ enum DeviceUnlockKind: Equatable, Sendable {
     case opticID
     case passcode
 
-    var buttonTitle: String {
+    var buttonTitle: LocalizedStringKey {
         switch self {
-        case .faceID: String(localized: "Sblocca con Face ID")
-        case .touchID: String(localized: "Sblocca con Touch ID")
-        case .opticID: String(localized: "Sblocca con Optic ID")
-        case .passcode: String(localized: "Sblocca con il codice")
+        case .faceID: "Sblocca con Face ID"
+        case .touchID: "Sblocca con Touch ID"
+        case .opticID: "Sblocca con Optic ID"
+        case .passcode: "Sblocca con il codice"
         }
     }
 
