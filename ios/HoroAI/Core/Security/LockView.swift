@@ -65,7 +65,10 @@ private struct AppLockModifier: ViewModifier {
             .accessibilityHidden(lock.isLocked && protectsContent)
             .overlay {
                 if lock.isLocked && protectsContent {
+                    // Il blocco sta sopra a tutto: riceve qui sessione e blocco.
                     LockView()
+                        .environment(session)
+                        .environment(lock)
                         .transition(.opacity)
                 }
             }
