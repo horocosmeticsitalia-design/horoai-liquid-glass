@@ -98,6 +98,55 @@ final class ClientsModel {
             self?.setRecall(!recall, for: client, undoable: false)
         }
     }
+
+    // MARK: Formula applicata
+
+    /// Vero se si può ancora registrare com'è andata questa visita: stesse condizioni del server.
+    func canRecordApplication(on service: ServiceRecord, isOwner: Bool) -> Bool {
+        ApplicationRules.canRecord(on: service, uid: uid, isOwner: isOwner)
+    }
+
+    /// Vero se il codice è di chi sta usando l'app: nello storico compare "te".
+    func isCurrentUser(_ id: String?) -> Bool {
+        id == uid
+    }
+
+    /// Registra com'è stata applicata la formula prevista di una visita: A1 invariata,
+    /// variante confermata o variante da completare. La formula prevista non cambia mai
+    /// e la visita resta una sola, anche in Andamento.
+    /// Si aspetta la risposta del server al massimo `wait`. Se tarda, la registrazione è già
+    /// sul telefono e parte da sola: un rifiuto arriva poi come avviso e lo storico torna com'era.
+    /// Un rifiuto entro l'attesa torna come errore: quello che si era scritto resta sullo schermo.
+    func recordApplication(
+        _ change: ApplicationChange,
+        on service: ServiceRecord,
+        clientID: String,
+        isOwner: Bool,
+        waitingAtMost wait: Duration = FormulasModel.confirmationWait
+    ) async throws(DataError) -> ApplicationSaveOutcome {
+        guard ApplicationRules.canRecord(on: service, uid: uid, isOwner: isOwner) else { throw .permissionDenied }
+        guard let planned = service.plannedFormula, ApplicationRules.isValid(change, for: planned) else { throw .invalidData }
+        let name = client(id: clientID)?.firstName
+        let reply = ServerReply<Result<ApplicationSaveOutcome, DataError>>()
+        let result: Result<ApplicationSaveOutcome, DataError> = await withCheckedContinuation { continuation in
+            reply.wait(with: continuation)
+            store.recordApplication(change, serviceID: service.id, clientID: clientID, salonID: salonID, by: uid) { [weak self] result in
+                switch result {
+                case .success:
+                    reply.deliver(.success(.saved))
+                case .failure(let error):
+                    // La schermata non aspetta più: il rifiuto arriva come avviso.
+                    if !reply.deliver(.failure(error)) {
+                        let text = name.map { String(localized: "Formula usata con \($0) non registrata. \(error.message)") }
+                            ?? String(localized: "Formula usata non registrata. \(error.message)")
+                        self?.toast = Toast(text: text)
+                    }
+                }
+            }
+            reply.stopWaiting(after: wait, answering: .success(.pending))
+        }
+        return try result.get()
+    }
 }
 
 /// Avviso breve in basso.

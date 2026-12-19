@@ -135,6 +135,56 @@ final class FirestoreClientStore: ClientStore {
         }
     }
 
+    func recordApplication(
+        _ change: ApplicationChange,
+        serviceID: String,
+        clientID: String,
+        salonID: String,
+        by uid: String,
+        onResult: @escaping @MainActor @Sendable (Result<Void, DataError>) -> Void
+    ) {
+        // Solo il campo `application` e la data di modifica: la formula prevista non si tocca
+        // e le regole del database rifiutano qualsiasi altro cambiamento.
+        var fields: [AnyHashable: Any] = ["updatedAt": FieldValue.serverTimestamp()]
+        switch change {
+        case .unchanged:
+            // Tutto il campo insieme: un'eventuale variazione da completare si chiude qui.
+            fields["application"] = [
+                "status": FormulaApplication.Kind.unchanged.rawValue,
+                "appliedBy": uid,
+                "appliedAt": FieldValue.serverTimestamp(),
+            ]
+        case .modified(let colorGrams, let oxidantGrams, let reason):
+            // Voce per voce: se la variante era da completare, chi l'ha salvata e quando restano com'erano.
+            fields["application.status"] = FormulaApplication.Kind.modified.rawValue
+            fields["application.colorGrams"] = colorGrams
+            fields["application.oxidantGrams"] = oxidantGrams
+            fields["application.reason"] = reason
+            fields["application.appliedBy"] = uid
+            fields["application.appliedAt"] = FieldValue.serverTimestamp()
+        case .draft(let colorGrams, let oxidantGrams, let reason):
+            var application: [String: Any] = [
+                "status": FormulaApplication.Kind.draft.rawValue,
+                "colorGrams": colorGrams,
+                "oxidantGrams": oxidantGrams,
+                "draftBy": uid,
+                "draftAt": FieldValue.serverTimestamp(),
+            ]
+            if let reason { application["reason"] = reason }
+            fields["application"] = application
+        }
+        clients(salonID).document(clientID).collection("services").document(serviceID).updateData(fields) { error in
+            let result: Result<Void, DataError>
+            if let error {
+                Log.data.error("Applicazione della formula non salvata \((error as NSError).code, privacy: .public)")
+                result = .failure(FirestoreErrors.map(error))
+            } else {
+                result = .success(())
+            }
+            MainActor.assumeIsolated { onResult(result) }
+        }
+    }
+
     // MARK: Lettura dei documenti
 
     nonisolated private static func client(_ document: QueryDocumentSnapshot) -> Client? {
@@ -217,7 +267,29 @@ final class FirestoreClientStore: ClientStore {
             oxidantGrams: formula["oxidantGrams"] as? Int,
             minutes: formula["minutes"] as? Int ?? 0,
             outcome: data["outcome"] as? String,
-            notes: data["notes"] as? String
+            notes: data["notes"] as? String,
+            createdBy: data["createdBy"] as? String,
+            application: application(data["application"])
+        )
+    }
+
+    /// Com'è stata applicata la formula prevista. Nil se nessuno l'ha confermato
+    /// o se lo stato non si riconosce: in quel caso la visita resta "non confermata".
+    nonisolated private static func application(_ value: Any?) -> FormulaApplication? {
+        guard
+            let map = value as? [String: Any],
+            let status = map["status"] as? String,
+            let kind = FormulaApplication.Kind(rawValue: status)
+        else { return nil }
+        return FormulaApplication(
+            kind: kind,
+            colorGrams: (map["colorGrams"] as? [Any] ?? []).compactMap { $0 as? Int },
+            oxidantGrams: map["oxidantGrams"] as? Int,
+            reason: map["reason"] as? String,
+            appliedBy: map["appliedBy"] as? String,
+            appliedAt: (map["appliedAt"] as? Timestamp)?.dateValue(),
+            draftBy: map["draftBy"] as? String,
+            draftAt: (map["draftAt"] as? Timestamp)?.dateValue()
         )
     }
 }

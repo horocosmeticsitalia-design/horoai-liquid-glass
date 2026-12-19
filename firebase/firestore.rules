@@ -224,6 +224,118 @@ service cloud.firestore {
           && data().updatedAt == request.time;
       }
 
+      // ---------- Formula applicata ----------
+      // La formula prevista (campo formula) non cambia mai. Com'è stata applicata davvero
+      // si aggiunge accanto, nel campo application dello stesso servizio: la visita resta una.
+      //   unchanged: formula prevista usata senza modifiche;
+      //   modified:  variante con i grammi usati davvero e il motivo;
+      //   draft:     variante salvata, da completare.
+      // Chi registra e quando lo decide il server. Le conferme sono definitive: una variante
+      // da completare la riprende solo chi l'ha salvata o il titolare.
+      // Firebase valuta al massimo 1000 espressioni per scrittura e calcola anche i lati di
+      // && e || che non servono. Per restare lontani dal limite anche con 6 colori, qui i rami
+      // si scelgono con "? :", che calcola solo quello giusto.
+
+      function appliedGrams(v) {
+        return v is int && v >= 1 && v <= 300;
+      }
+
+      // Un valore per ogni colore della formula prevista, nello stesso ordine.
+      function appliedColorGrams(g, colors) {
+        return g is list && g.size() == colors.size()
+          && appliedGrams(g[0])
+          && (g.size() < 2 || appliedGrams(g[1]))
+          && (g.size() < 3 || appliedGrams(g[2]))
+          && (g.size() < 4 || appliedGrams(g[3]))
+          && (g.size() < 5 || appliedGrams(g[4]))
+          && (g.size() < 6 || appliedGrams(g[5]));
+      }
+
+      // Almeno una quantità diversa dalla prevista: uguale alla prevista non è una variante.
+      function differsFromPlan(a, f) {
+        return a.oxidantGrams != f.oxidantGrams
+          || a.colorGrams[0] != f.colors[0].grams
+          || (f.colors.size() > 1 && a.colorGrams[1] != f.colors[1].grams)
+          || (f.colors.size() > 2 && a.colorGrams[2] != f.colors[2].grams)
+          || (f.colors.size() > 3 && a.colorGrams[3] != f.colors[3].grams)
+          || (f.colors.size() > 4 && a.colorGrams[4] != f.colors[4].grams)
+          || (f.colors.size() > 5 && a.colorGrams[5] != f.colors[5].grams);
+      }
+
+      // Cambiano solo i grammi: toni, volumi e tempi restano quelli della prevista e qui non si scrivono.
+      function variant(a, f) {
+        return appliedColorGrams(a.colorGrams, f.colors)
+          && a.oxidantGrams is int && a.oxidantGrams >= 0 && a.oxidantGrams <= 500
+          && differsFromPlan(a, f);
+      }
+
+      function variationReason(v) {
+        return text(v, 1, 300) && v.trim().size() > 0;
+      }
+
+      function exactKeys(m, fields) {
+        return m.keys().hasAll(fields) && m.keys().hasOnly(fields);
+      }
+
+      // La formula prevista ha i grammi, nel formato di oggi: è il punto di partenza della variante.
+      // I servizi vecchi, senza grammi, restano "non confermati". Non serve ricontrollarla tutta:
+      // l'hanno già fatto le regole quando la visita è nata, e dopo non cambia più.
+      function plannedWithGrams(f) {
+        return f is map
+          && f.get('oxidantGrams', null) is int
+          && f.get('colors', null) is list
+          && f.colors.size() >= 1
+          && f.colors[0] is map
+          && f.colors[0].get('grams', null) is int;
+      }
+
+      // Si registra la prima volta, oppure si riprende una variante da completare:
+      // solo chi l'ha salvata o il titolare.
+      function canWriteOver(before, salonId) {
+        return before == null
+          ? true
+          : (before.status == 'draft' && (before.draftBy == uid() ? true : isOwner(salonId)));
+      }
+
+      // Formula prevista usata così com'era: stato, chi e quando, nient'altro.
+      function unchangedFields(a) {
+        return exactKeys(a, ['status', 'appliedBy', 'appliedAt'])
+          && a.appliedBy == uid() && a.appliedAt == request.time;
+      }
+
+      // Variante da completare: grammi, chi l'ha salvata e quando. Il motivo può mancare.
+      function draftFields(a) {
+        return a.keys().hasAll(['status', 'colorGrams', 'oxidantGrams', 'draftBy', 'draftAt'])
+          && a.keys().hasOnly(['status', 'colorGrams', 'oxidantGrams', 'draftBy', 'draftAt', 'reason'])
+          && (('reason' in a) ? variationReason(a.reason) : true)
+          && a.draftBy == uid() && a.draftAt == request.time;
+      }
+
+      // Variante confermata: motivo obbligatorio, chi e quando. Completando una variante,
+      // chi l'ha salvata e quando restano com'erano.
+      function modifiedFields(a, before) {
+        return variationReason(a.reason)
+          && a.appliedBy == uid() && a.appliedAt == request.time
+          && (before == null
+              ? exactKeys(a, ['status', 'colorGrams', 'oxidantGrams', 'reason', 'appliedBy', 'appliedAt'])
+              : (exactKeys(a, ['status', 'colorGrams', 'oxidantGrams', 'reason', 'appliedBy', 'appliedAt', 'draftBy', 'draftAt'])
+                  && a.draftBy == before.draftBy && a.draftAt == before.draftAt));
+      }
+
+      function validApplication(salonId) {
+        let before = resource.data.get('application', null);
+        let f = resource.data.formula;
+        let a = data().application;
+        return plannedWithGrams(f)
+          && canWriteOver(before, salonId)
+          && a is map
+          && (a.status == 'unchanged'
+              ? unchangedFields(a)
+              : (a.status in ['draft', 'modified']
+                  && variant(a, f)
+                  && (a.status == 'draft' ? draftFields(a) : modifiedFields(a, before))));
+      }
+
       match /clients/{clientId} {
         allow read: if isMember(salonId);
         allow create: if isMember(salonId) && validClient() && createdNow();
@@ -246,12 +358,15 @@ service cloud.firestore {
             && optText(data(), 'notes', 1000)
             && !('updatedAt' in data())
             && createdNow();
-          // Dopo la posa si possono aggiungere solo esito e note.
+          // Dopo la posa si aggiungono esito, note e com'è stata applicata la formula.
+          // La formula prevista, la data e chi l'ha preparata non cambiano.
           allow update: if isMember(salonId)
-            && changedOnly(['outcome', 'notes', 'updatedAt'])
+            && changedOnly(['outcome', 'notes', 'updatedAt', 'application'])
             && optText(data(), 'outcome', 500)
             && optText(data(), 'notes', 1000)
-            && data().updatedAt == request.time;
+            && data().updatedAt == request.time
+            && (!data().diff(resource.data).affectedKeys().hasAny(['application'])
+                || validApplication(salonId));
           allow delete: if isOwner(salonId);
         }
       }

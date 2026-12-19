@@ -596,55 +596,6 @@ private struct RowIcon: View {
     }
 }
 
-/// Grammi di colore, a passi di 5 g.
-private struct GramsStepper: View {
-    @Binding var grams: Int
-
-    private let range = FormulaProposal.colorGramsRange
-    private let step = FormulaProposal.colorGramsStep
-
-    var body: some View {
-        HStack(spacing: HoroSpacing.m) {
-            Text("Quantità di colore")
-                .font(HoroFont.bodySmall)
-                .foregroundStyle(HoroColor.ink2)
-            Spacer()
-            stepButton("Meno colore", systemImage: "minus", enabled: grams > range.lowerBound) {
-                grams = max(range.lowerBound, grams - step)
-            }
-            Text(verbatim: "\(grams) g")
-                .font(HoroFont.bodyStrong)
-                .monospacedDigit()
-                .frame(minWidth: 44)
-            stepButton("Più colore", systemImage: "plus", enabled: grams < range.upperBound) {
-                grams = min(range.upperBound, grams + step)
-            }
-        }
-        .sensoryFeedback(.selection, trigger: grams)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Quantità di colore")
-        .accessibilityValue("\(grams) grammi")
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: grams = min(range.upperBound, grams + step)
-            case .decrement: grams = max(range.lowerBound, grams - step)
-            @unknown default: break
-            }
-        }
-    }
-
-    private func stepButton(_ label: LocalizedStringKey, systemImage: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(label, systemImage: systemImage, action: action)
-            .labelStyle(.iconOnly)
-            .font(.system(size: 14, weight: .bold))
-            .foregroundStyle(HoroColor.ink)
-            .frame(width: HoroSize.touchMin, height: HoroSize.touchMin)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .disabled(!enabled)
-            .opacity(enabled ? 1 : 0.4)
-    }
-}
-
 #if DEBUG
 #Preview {
     CreateFormulaView(request: FormulaRequest(clientID: "giulia"))

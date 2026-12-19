@@ -121,7 +121,8 @@ enum PosaStartOutcome: Equatable, Sendable {
 }
 
 /// Una risposta attesa una volta sola: dal server oppure, se tarda troppo, dall'attesa scaduta.
-private final class ServerReply<Value: Sendable> {
+/// La usano l'avvio della posa e la registrazione della formula applicata.
+final class ServerReply<Value: Sendable> {
     private var continuation: CheckedContinuation<Value, Never>?
     private var timeout: Task<Void, Never>?
 

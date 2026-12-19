@@ -1,8 +1,9 @@
 // Test delle regole Firestore: ogni blocco prova sia ciò che deve riuscire sia gli attacchi che devono fallire.
+import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
-  addDoc, collection, collectionGroup, deleteDoc, orderBy, query, where, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch,
+  addDoc, collection, collectionGroup, deleteDoc, deleteField, orderBy, query, where, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import {
   createEnv, createSalonBatch, seedSalon, validClient, validFormula, verified,
@@ -460,6 +461,267 @@ describe('Avvio della posa dalla formula', () => {
     await seedSalon(env);
     await seedSalon(env, { salonId: 'salonB', owner: 'bob', staff: null, client: null });
     await assertFails(startPosa(verified(env, 'bob').firestore(), 'bob'));
+  });
+});
+
+describe('Formula applicata', () => {
+  // La formula prevista (A1) resta nel servizio così com'è. Com'è stata applicata si aggiunge
+  // accanto, nel campo application dello stesso documento, scritto come lo scrive l'app.
+  const plan = () => ({
+    colors: [{ tone: '6.3', grams: 20 }, { tone: '6.0', grams: 20 }], oxidantVol: 20, oxidantGrams: 60, minutes: 35,
+  });
+  const path = 'salons/salonA/clients/c1/services/s1';
+  const db = (uid) => verified(env, uid).firestore();
+  const ref = (uid) => doc(db(uid), path);
+  const isTimestamp = (v) => typeof v?.toMillis === 'function';
+  const read = async () => {
+    let data;
+    await env.withSecurityRulesDisabled(async (ctx) => { data = (await getDoc(doc(ctx.firestore(), path))).data(); });
+    return data;
+  };
+
+  // Salone con titolare alice e due coloriste, carla e dario, e una visita preparata da carla.
+  async function seedVisit(extra = {}) {
+    await seedSalon(env);
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      await setDoc(doc(admin, 'salons/salonA/members/dario'), { role: 'member', jobRole: 'colorista', joinedAt: Timestamp.now() });
+      await setDoc(doc(admin, path), {
+        type: 'colore', salonId: 'salonA', date: Timestamp.now(), formula: plan(),
+        createdBy: 'carla', createdAt: Timestamp.now(), ...extra,
+      });
+    });
+  }
+
+  // A1 usata così com'era: la mappa intera.
+  const unchanged = (uid, extra = {}) => ({
+    application: { status: 'unchanged', appliedBy: uid, appliedAt: serverTimestamp(), ...extra },
+    updatedAt: serverTimestamp(),
+  });
+  // Variante confermata: campo per campo, così chi ha salvato la bozza resta registrato.
+  const modified = (uid, extra = {}) => ({
+    'application.status': 'modified',
+    'application.colorGrams': [20, 30],
+    'application.oxidantGrams': 75,
+    'application.reason': 'Più capelli bianchi del previsto',
+    'application.appliedBy': uid,
+    'application.appliedAt': serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...extra,
+  });
+  // Variante da completare: la mappa intera, il motivo può mancare.
+  const draft = (uid, extra = {}) => ({
+    application: { status: 'draft', colorGrams: [25, 20], oxidantGrams: 70, draftBy: uid, draftAt: serverTimestamp(), ...extra },
+    updatedAt: serverTimestamp(),
+  });
+
+  test('una colorista conferma la formula prevista: A1 resta com\'era e la conferma è definitiva', async () => {
+    await seedVisit();
+    await assertSucceeds(updateDoc(ref('carla'), unchanged('carla')));
+
+    const saved = await read();
+    assert.deepEqual(saved.formula, plan(), 'la formula prevista è cambiata');
+    assert.equal(saved.application.status, 'unchanged');
+    assert.equal(saved.application.appliedBy, 'carla');
+    assert.ok(isTimestamp(saved.application.appliedAt), 'manca l\'ora della conferma');
+
+    // Nessuno la cambia più, nemmeno la titolare, e non si cancella.
+    await assertFails(updateDoc(ref('carla'), unchanged('carla')));
+    await assertFails(updateDoc(ref('carla'), modified('carla')));
+    await assertFails(updateDoc(ref('alice'), modified('alice')));
+    await assertFails(updateDoc(ref('alice'), { application: deleteField(), updatedAt: serverTimestamp() }));
+    // Esito e note si aggiungono ancora.
+    await assertSucceeds(updateDoc(ref('carla'), { outcome: 'Copertura piena', updatedAt: serverTimestamp() }));
+  });
+
+  test('variante confermata: grammi usati e motivo accanto alla prevista, e la visita resta una sola', async () => {
+    await seedVisit();
+    await assertSucceeds(updateDoc(ref('dario'), modified('dario')));
+
+    const saved = await read();
+    assert.deepEqual(saved.formula, plan(), 'la variante ha sovrascritto la formula prevista');
+    assert.deepEqual(saved.application.colorGrams, [20, 30]);
+    assert.equal(saved.application.oxidantGrams, 75);
+    assert.equal(saved.application.reason, 'Più capelli bianchi del previsto');
+    assert.equal(saved.application.appliedBy, 'dario');
+    assert.equal(saved.createdBy, 'carla', 'chi ha preparato la formula è cambiato');
+
+    // Andamento: una visita, non due.
+    const visits = await getDocs(query(collectionGroup(db('alice'), 'services'), where('salonId', '==', 'salonA')));
+    assert.equal(visits.size, 1);
+
+    await assertFails(updateDoc(ref('dario'), modified('dario', { 'application.colorGrams': [20, 35] })));
+    await assertFails(updateDoc(ref('dario'), draft('dario')));
+    await assertFails(updateDoc(ref('alice'), unchanged('alice')));
+  });
+
+  const badVariants = {
+    'uguale alla prevista': { 'application.colorGrams': [20, 20], 'application.oxidantGrams': 60 },
+    'con un colore in meno': { 'application.colorGrams': [30] },
+    'con un colore in più': { 'application.colorGrams': [20, 30, 10] },
+    'con zero grammi di colore': { 'application.colorGrams': [0, 30] },
+    'con grammi esagerati': { 'application.colorGrams': [20, 301] },
+    'con grammi non interi': { 'application.colorGrams': [20, 30.5] },
+    'con grammi scritti come testo': { 'application.colorGrams': [20, '30'] },
+    'con troppo ossidante': { 'application.oxidantGrams': 501 },
+    'con ossidante negativo': { 'application.oxidantGrams': -5 },
+    'senza motivo': { 'application.reason': deleteField() },
+    'con il motivo vuoto': { 'application.reason': '' },
+    'con il motivo fatto di soli spazi': { 'application.reason': '   ' },
+    'con il motivo troppo lungo': { 'application.reason': 'x'.repeat(301) },
+    'con il motivo non di testo': { 'application.reason': 42 },
+    'con un tono cambiato': { 'application.tone': '7.3' },
+    'a nome di un\'altra persona': { 'application.appliedBy': 'alice' },
+    'con un\'ora scelta dal telefono': { 'application.appliedAt': Timestamp.fromMillis(Date.now() - 86400000) },
+    'con uno stato sconosciuto': { 'application.status': 'approvata' },
+    'insieme a una formula prevista cambiata': { formula: { ...plan(), minutes: 50 } },
+    'insieme a un\'altra data della visita': { date: Timestamp.fromMillis(Date.now() - 86400000) },
+  };
+  for (const [name, extra] of Object.entries(badVariants)) {
+    test(`rifiuta una variante ${name}`, async () => {
+      await seedVisit();
+      await assertFails(updateDoc(ref('carla'), modified('carla', extra)));
+      assert.equal((await read()).application, undefined, 'una variante rifiutata ha lasciato dati');
+    });
+  }
+
+  test('la conferma della prevista ha solo stato, autore e ora del server', async () => {
+    await seedVisit();
+    await assertFails(updateDoc(ref('carla'), unchanged('carla', { colorGrams: [20, 30] })));
+    await assertFails(updateDoc(ref('carla'), unchanged('carla', { reason: 'Nessuno' })));
+    await assertFails(updateDoc(ref('carla'), unchanged('alice')));
+    await assertFails(updateDoc(ref('carla'), unchanged('carla', { appliedAt: Timestamp.now() })));
+    await assertFails(updateDoc(ref('carla'), { application: { status: 'unchanged', appliedBy: 'carla', appliedAt: serverTimestamp() } }));
+    await assertSucceeds(updateDoc(ref('carla'), unchanged('carla')));
+  });
+
+  test('variazione da completare: la riprende solo chi l\'ha salvata o la titolare', async () => {
+    await seedVisit();
+    await assertSucceeds(updateDoc(ref('carla'), draft('carla')));
+    const saved = await read();
+    assert.equal(saved.application.status, 'draft');
+    assert.equal(saved.application.draftBy, 'carla');
+    assert.equal(saved.application.reason, undefined);
+
+    // Un'altra colorista non la tocca.
+    await assertFails(updateDoc(ref('dario'), modified('dario')));
+    await assertFails(updateDoc(ref('dario'), unchanged('dario')));
+    await assertFails(updateDoc(ref('dario'), draft('dario', { colorGrams: [30, 20] })));
+
+    // Chi l'ha salvata la corregge, poi la titolare la completa.
+    await assertSucceeds(updateDoc(ref('carla'), draft('carla', { colorGrams: [30, 20], reason: 'Serviva più prodotto' })));
+    await assertSucceeds(updateDoc(ref('alice'), modified('alice', { 'application.colorGrams': [30, 20] })));
+
+    const done = (await read()).application;
+    assert.equal(done.status, 'modified');
+    assert.equal(done.draftBy, 'carla', 'si è perso chi ha salvato la variazione');
+    assert.ok(isTimestamp(done.draftAt), 'si è persa l\'ora della variazione');
+    assert.equal(done.appliedBy, 'alice');
+    assert.deepEqual(done.colorGrams, [30, 20]);
+
+    await assertFails(updateDoc(ref('carla'), unchanged('carla')));
+    await assertFails(updateDoc(ref('alice'), draft('alice')));
+  });
+
+  test('completando la variazione non si cambiano autore e ora della bozza', async () => {
+    await seedVisit();
+    await assertSucceeds(updateDoc(ref('carla'), draft('carla')));
+    await assertFails(updateDoc(ref('carla'), modified('carla', { 'application.draftBy': 'dario' })));
+    await assertFails(updateDoc(ref('carla'), modified('carla', { 'application.draftAt': Timestamp.now() })));
+    // Riscrivere la mappa intera cancellerebbe la bozza: rifiutato.
+    await assertFails(updateDoc(ref('carla'), {
+      application: {
+        status: 'modified', colorGrams: [20, 30], oxidantGrams: 75, reason: 'Serviva più prodotto',
+        appliedBy: 'carla', appliedAt: serverTimestamp(),
+      },
+      updatedAt: serverTimestamp(),
+    }));
+    await assertSucceeds(updateDoc(ref('carla'), modified('carla')));
+  });
+
+  test('una variazione da completare si può chiudere confermando la prevista', async () => {
+    await seedVisit();
+    await assertSucceeds(updateDoc(ref('carla'), draft('carla')));
+    await assertSucceeds(updateDoc(ref('carla'), unchanged('carla')));
+    const application = (await read()).application;
+    assert.deepEqual(Object.keys(application).sort(), ['appliedAt', 'appliedBy', 'status']);
+  });
+
+  test('la bozza ha i suoi campi, a nome di chi la salva e con l\'ora del server', async () => {
+    await seedVisit();
+    await assertFails(updateDoc(ref('carla'), draft('carla', { colorGrams: [20, 20], oxidantGrams: 60 })));
+    await assertFails(updateDoc(ref('carla'), draft('alice')));
+    await assertFails(updateDoc(ref('carla'), draft('carla', { draftAt: Timestamp.now() })));
+    await assertFails(updateDoc(ref('carla'), draft('carla', { reason: '' })));
+    await assertFails(updateDoc(ref('carla'), draft('carla', { appliedBy: 'carla' })));
+    await assertSucceeds(updateDoc(ref('carla'), draft('carla', { reason: 'Richiesta della cliente' })));
+  });
+
+  // Firebase valuta al massimo 1000 espressioni per scrittura: oltre, rifiuta anche le scritture giuste.
+  // Il caso più lungo da controllare è una formula di 6 colori in cui cambia solo l'ultimo.
+  const sixColors = () => ({
+    colors: [
+      { tone: '6.3', grams: 10 }, { tone: '6.0', grams: 20 }, { tone: '7.1', grams: 30 },
+      { tone: '8.0', grams: 40 }, { tone: '5.0', grams: 50 }, { tone: '9.03', grams: 60 },
+    ],
+    oxidantVol: 20, oxidantGrams: 60, minutes: 35,
+  });
+  const lastColorChanged = { colorGrams: [10, 20, 30, 40, 50, 65], oxidantGrams: 60 };
+  const lastColorChangedFields = { 'application.colorGrams': [10, 20, 30, 40, 50, 65], 'application.oxidantGrams': 60 };
+  const longestReason = 'x'.repeat(300);
+
+  test('con 6 colori la colorista salva la variazione e poi la completa', async () => {
+    await seedVisit({ formula: sixColors() });
+    await assertSucceeds(updateDoc(ref('carla'), draft('carla', lastColorChanged)));
+    await assertSucceeds(updateDoc(ref('carla'), modified('carla', lastColorChangedFields)));
+    const done = (await read()).application;
+    assert.equal(done.status, 'modified');
+    assert.deepEqual(done.colorGrams, lastColorChanged.colorGrams);
+    assert.equal(done.draftBy, 'carla');
+  });
+
+  test('con 6 colori la titolare risalva e completa la variazione di una collega', async () => {
+    await seedVisit({ formula: sixColors() });
+    await assertSucceeds(updateDoc(ref('carla'), draft('carla', { ...lastColorChanged, reason: longestReason })));
+    await assertSucceeds(updateDoc(ref('alice'), draft('alice', { ...lastColorChanged, reason: longestReason })));
+    await assertSucceeds(updateDoc(ref('alice'), modified('alice', { ...lastColorChangedFields, 'application.reason': longestReason })));
+    const done = (await read()).application;
+    assert.equal(done.status, 'modified');
+    assert.equal(done.draftBy, 'alice');
+    assert.equal(done.appliedBy, 'alice');
+  });
+
+  test('con 6 colori si conferma subito la variante, oppure la prevista sopra una bozza', async () => {
+    await seedVisit({ formula: sixColors() });
+    await assertSucceeds(updateDoc(ref('dario'), modified('dario', { ...lastColorChangedFields, 'application.reason': longestReason })));
+    assert.equal((await read()).application.status, 'modified');
+
+    await seedVisit({ formula: sixColors() });
+    await assertSucceeds(updateDoc(ref('carla'), draft('carla', lastColorChanged)));
+    await assertSucceeds(updateDoc(ref('alice'), unchanged('alice')));
+    assert.equal((await read()).application.status, 'unchanged');
+  });
+
+  test('una visita vecchia senza grammi resta non confermata', async () => {
+    await seedVisit({ formula: { colors: ['6.3', '6.0'], oxidantVol: 20, minutes: 35 } });
+    await assertFails(updateDoc(ref('carla'), unchanged('carla')));
+    await assertFails(updateDoc(ref('carla'), modified('carla')));
+    await assertFails(updateDoc(ref('alice'), draft('alice')));
+    // Le note si aggiungono come prima.
+    await assertSucceeds(updateDoc(ref('carla'), { notes: 'Riflesso caldo', updatedAt: serverTimestamp() }));
+  });
+
+  test('una visita non nasce già confermata e chi non è del salone non registra niente', async () => {
+    await seedVisit();
+    await seedSalon(env, { salonId: 'salonB', owner: 'bob', staff: null, client: null });
+    await assertFails(addDoc(collection(db('carla'), 'salons/salonA/clients/c1/services'), {
+      type: 'colore', salonId: 'salonA', date: Timestamp.now(), formula: plan(),
+      createdBy: 'carla', createdAt: serverTimestamp(),
+      application: { status: 'unchanged', appliedBy: 'carla', appliedAt: serverTimestamp() },
+    }));
+    await assertFails(updateDoc(ref('bob'), unchanged('bob')));
+    await assertFails(updateDoc(ref('bob'), draft('bob')));
+    await assertFails(updateDoc(doc(env.authenticatedContext('carla').firestore(), path), unchanged('carla')));
   });
 });
 

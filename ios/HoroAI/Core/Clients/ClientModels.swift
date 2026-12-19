@@ -140,6 +140,11 @@ struct ServiceRecord: Identifiable, Equatable, Sendable {
     var minutes: Int
     var outcome: String?
     var notes: String?
+    /// Chi ha preparato la formula prevista (A1).
+    var createdBy: String?
+    /// Com'è stata applicata la formula prevista. Nil finché nessuno lo conferma:
+    /// i servizi vecchi restano così, senza informazioni inventate.
+    var application: FormulaApplication?
 
     /// Riga della formula con i grammi registrati: "6.3 (20 g) + 6.0 (20 g) · 20 vol (60 g)".
     /// Dove i grammi mancano compare solo il resto: "6.3 + 6.0 · 20 vol".

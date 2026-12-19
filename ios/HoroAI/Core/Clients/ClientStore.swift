@@ -44,4 +44,17 @@ protocol ClientStore: AnyObject {
         salonID: String,
         onRejected: @escaping @MainActor @Sendable (DataError) -> Void
     )
+
+    /// Registra com'è stata applicata la formula prevista di una visita, nello stesso servizio:
+    /// la formula prevista non cambia e non nasce un secondo servizio.
+    /// Chi registra e quando li decide il server. La modifica compare subito nello storico;
+    /// `onResult` arriva quando il server risponde, e un rifiuto riporta lo storico com'era.
+    func recordApplication(
+        _ change: ApplicationChange,
+        serviceID: String,
+        clientID: String,
+        salonID: String,
+        by uid: String,
+        onResult: @escaping @MainActor @Sendable (Result<Void, DataError>) -> Void
+    )
 }

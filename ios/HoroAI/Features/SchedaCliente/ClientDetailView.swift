@@ -15,6 +15,8 @@ struct ClientDetailView: View {
     /// Solo il titolare vede "Elimina cliente": il server comunque lo verifica.
     @State private var isOwner = false
     @State private var history = ServiceHistory()
+    /// Visita dello storico aperta nel dettaglio.
+    @State private var openVisit: OpenVisit?
     /// Il nome in alto compare solo quando quello grande è uscito dallo schermo.
     @State private var showsBarTitle = false
 
@@ -45,6 +47,10 @@ struct ClientDetailView: View {
         .onDisappear { history.stop() }
         .sheet(isPresented: $isFreeServicePresented) {
             FreeServiceSheet(clientID: clientID)
+                .presentationDetents([.large])
+        }
+        .sheet(item: $openVisit) { visit in
+            VisitDetailSheet(serviceID: visit.id, clientID: clientID, history: history, isOwner: isOwner)
                 .presentationDetents([.large])
         }
         .toolbar {
@@ -234,12 +240,18 @@ struct ClientDetailView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     ForEach(Array(services.enumerated()), id: \.element.id) { index, service in
-                        ServiceRow(service: service)
-                            .overlay(alignment: .top) {
-                                if index > 0 {
-                                    Rectangle().fill(HoroColor.fill1).frame(height: 1)
-                                }
+                        Button {
+                            openVisit = OpenVisit(id: service.id)
+                        } label: {
+                            ServiceRow(service: service)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Apre il dettaglio della visita")
+                        .overlay(alignment: .top) {
+                            if index > 0 {
+                                Rectangle().fill(HoroColor.fill1).frame(height: 1)
                             }
+                        }
                     }
                 }
             }
@@ -343,7 +355,13 @@ private struct ClientActionTile: View {
     }
 }
 
-/// Una riga dello storico: tono, servizio, formula, data.
+/// Una visita aperta nel dettaglio.
+private struct OpenVisit: Identifiable {
+    let id: String
+}
+
+/// Una riga dello storico: tono, servizio, formula, stato della formula usata, data.
+/// Si tocca per aprire il dettaglio della visita.
 private struct ServiceRow: View {
     let service: ServiceRecord
 
@@ -354,17 +372,25 @@ private struct ServiceRow: View {
                 Text(service.type.title)
                     .font(HoroFont.listTitle)
                     .foregroundStyle(HoroColor.ink)
-                Text(service.formulaSummary)
+                Text(service.historySummary)
                     .font(HoroFont.bodySmall)
                     .monospacedDigit()
                     .foregroundStyle(HoroColor.ink2)
+                ApplicationStatusPill(status: service.applicationStatus, isCompact: true)
+                    .padding(.top, HoroSpacing.xxs)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(service.date, format: .dateTime.day().month(.abbreviated))
                 .font(HoroFont.caption)
                 .foregroundStyle(HoroColor.ink2)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(HoroColor.ink3)
+                .accessibilityHidden(true)
         }
         .padding(.vertical, HoroSpacing.m)
+        .frame(minHeight: HoroSize.touchMin)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }

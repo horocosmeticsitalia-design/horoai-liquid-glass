@@ -34,7 +34,8 @@ nonisolated struct ClientExport: Transferable, Sendable {
                     oxidantVolumes: $0.oxidantVol,
                     minutes: $0.minutes,
                     outcome: $0.outcome,
-                    notes: $0.notes
+                    notes: $0.notes,
+                    application: $0.application.map(ExportApplication.init)
                 )
             }
         )
@@ -92,4 +93,24 @@ private nonisolated struct ExportService: Encodable {
     let minutes: Int
     let outcome: String?
     let notes: String?
+    let application: ExportApplication?
+}
+
+/// Com'è stata applicata la formula: stato, motivo e date. Senza i codici di chi ha lavorato,
+/// che sono dati della squadra e non della cliente. I grammi seguiranno la decisione
+/// sull'esportazione per ruolo, come quelli della formula prevista.
+private nonisolated struct ExportApplication: Encodable {
+    let status: String
+    let reason: String?
+    let confirmedAt: Date?
+    /// Ultimo salvataggio della variazione da completare.
+    let variationSavedAt: Date?
+
+    @MainActor
+    init(_ application: FormulaApplication) {
+        status = application.kind.rawValue
+        reason = application.reason
+        confirmedAt = application.appliedAt
+        variationSavedAt = application.draftAt
+    }
 }

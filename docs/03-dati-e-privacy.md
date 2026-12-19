@@ -15,6 +15,7 @@ Questo documento è una base tecnica, non una consulenza legale: prima del lanci
 | Nome e cognome | Cliente | Riconoscere la cliente | Personale | Firestore | No |
 | Telefono | Cliente | Richiamare la cliente | Personale | Firestore | No |
 | Tono attuale, storico formule | Cliente | Servizio colore | Tecnico | Firestore | Sì |
+| Formula applicata (stato: applicata come prevista, modificata o da completare; grammi usati; motivo della variazione; chi l'ha registrata e quando) | Cliente / lavoro del salone | Sapere cosa è stato usato davvero rispetto alla formula prevista, che resta com'era. Chi e quando li scrive il server | Tecnico. Il motivo è testo libero: solo tecnico, senza nomi o dati sulla salute | Firestore, nel servizio (`salons/{id}/clients/{id}/services/{id}`, campo `application`) | No |
 | Salute del capello (percentuali) | Cliente | Proposte di trattamento. Manca finché non c'è la prima analisi | Tecnico | Firestore | Sì |
 | Note su cute e allergie | Cliente | Sicurezza del servizio | **Potenzialmente sanitario** | Firestore | No |
 | Foto | Cliente | Storico del risultato | Personale (biometrico se viso) | Storage | No, salvo consenso esplicito |
@@ -41,7 +42,7 @@ Le note su allergie e cute possono rientrare tra i dati relativi alla salute (ar
 - **Minimizzazione:** si raccoglie solo ciò che serve al servizio. Niente data di nascita, indirizzo, documenti.
 - **Regione:** tutti i dati restano in Unione Europea.
 - **Conservazione:** clienti senza servizi da 24 mesi vengono segnalate al salone per la cancellazione.
-- **Diritti delle clienti:** dalla scheda cliente il titolare può esportare i dati (file JSON creato sul telefono e condiviso, nessuna copia salvata) e cancellarli. La cancellazione la fa il server (`deleteClient`, in Belgio): scheda, servizi, timer e foto, tutto insieme. Solo il titolare del salone può farlo.
+- **Diritti delle clienti:** dalla scheda cliente il titolare può esportare i dati (file JSON creato sul telefono e condiviso, nessuna copia salvata) e cancellarli. La cancellazione la fa il server (`deleteClient`, in Belgio): scheda, servizi, timer e foto, tutto insieme. Solo il titolare del salone può farlo. Per ogni visita l'esportazione contiene anche com'è stata applicata la formula: stato, motivo e date, senza grammi e senza i codici della squadra. La formula applicata sta dentro la visita e si cancella con lei.
 - **Cancellazione dell'account:** dal Profilo, con password e doppia conferma. Il server (`deleteAccount`) chiede un accesso degli ultimi 5 minuti, cancella il salone di cui sei titolare (clienti, servizi, timer, foto), il tuo profilo, il contatore di Horo AI e l'account. Se nel salone ci sono altri collaboratori, l'eliminazione si ferma e non cancella niente.
 - **Chiusura del salone:** cancellazione completa di tutti i dati entro 30 giorni dalla richiesta.
 

@@ -62,6 +62,28 @@ struct HealthStatusPill: View {
     }
 }
 
+/// Stato della formula usata in una visita, con lo stesso disegno della pillola di salute.
+/// Compatta (pallino e testo, senza fondo) nelle righe dello storico.
+struct ApplicationStatusPill: View {
+    let status: ApplicationStatus
+    var isCompact = false
+
+    var body: some View {
+        HStack(spacing: isCompact ? 6 : 7) {
+            Circle()
+                .fill(status.dot)
+                .frame(width: isCompact ? 7 : 8, height: isCompact ? 7 : 8)
+                .accessibilityHidden(true)
+            Text(status.title)
+                .font(isCompact ? HoroFont.label : HoroFont.bodyStrong)
+        }
+        .foregroundStyle(status.text)
+        .padding(.vertical, isCompact ? 0 : 6)
+        .padding(.horizontal, isCompact ? 0 : 14)
+        .background(isCompact ? Color.clear : status.fill, in: .capsule)
+    }
+}
+
 /// Consiglio con la scintilla dorata, su fondo oro chiaro.
 struct HoroTip: View {
     let text: String
@@ -107,6 +129,38 @@ extension HealthStatus {
         case .healthy: HoroColor.statusGood.opacity(0.12)
         case .sensitized: HoroColor.statusWarn.opacity(0.16)
         case .damaged: HoroColor.statusBad.opacity(0.12)
+        }
+    }
+}
+
+/// Non confermata in grigio, applicata in verde, modificata in oro, da completare in arancio:
+/// i colori di stato del design system, con testi scuri che restano leggibili.
+extension ApplicationStatus {
+    var dot: Color {
+        switch self {
+        case .notConfirmed: HoroColor.ink3
+        case .applied: HoroColor.statusGood
+        case .modified: HoroColor.gold
+        case .toComplete: HoroColor.statusWarn
+        }
+    }
+
+    var text: Color {
+        switch self {
+        case .notConfirmed: HoroColor.ink2
+        case .applied: HoroColor.statusGoodText
+        case .modified: HoroColor.goldText
+        case .toComplete: HoroColor.statusWarnText
+        }
+    }
+
+    var fill: Color {
+        switch self {
+        case .notConfirmed: HoroColor.fill1
+        case .applied: HoroColor.statusGood.opacity(0.12)
+        // Oro chiaro pieno: con l'oro trasparente il testo scenderebbe sotto 4,5:1.
+        case .modified: HoroColor.goldTint
+        case .toComplete: HoroColor.statusWarn.opacity(0.16)
         }
     }
 }
