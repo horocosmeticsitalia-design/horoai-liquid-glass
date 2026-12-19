@@ -73,6 +73,11 @@ final class TimersModel {
         ) { [weak self] error in
             self?.notify?(Toast(text: error.message))
         }
+        askForNotificationsAfterStart()
+    }
+
+    /// Dopo l'avvio di una posa, anche dalla formula: chiede il permesso per l'avviso di fine posa.
+    func askForNotificationsAfterStart() {
         Task { await askForNotifications() }
     }
 

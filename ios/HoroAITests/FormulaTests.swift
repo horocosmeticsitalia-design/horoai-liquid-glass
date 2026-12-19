@@ -88,8 +88,11 @@ struct FormulaValidationTests {
 }
 
 struct FormulasModelTests {
+    private let start = Date(timeIntervalSince1970: 1_800_000_000)
+
     private func makeModels() -> (ClientsModel, FormulasModel, FakeClientStore) {
         let store = FakeClientStore()
+        store.timerStore = FakeTimerStore()
         let clients = ClientsModel(store: store, salonID: "s1", uid: "u1")
         let formulas = FormulasModel(store: store, salonID: "s1", uid: "u1")
         formulas.notify = { [weak clients] toast in clients?.toast = toast }
@@ -117,25 +120,126 @@ struct FormulasModelTests {
         #expect(throws: DataError.invalidData) { try formulas.saveRecipe(name: "  ", formula: formula) }
     }
 
-    @Test func savingToTheClientUpdatesToneAndHistory() throws {
+    @Test func startingThePosaKeepsTheToneAndSavesHistoryGramsAndTimer() async throws {
         let (clients, formulas, store) = makeModels()
         let chiara = try #require(clients.client(id: "chiara"))
         let proposal = FormulaProposal(baseTone: chiara.tone, targetTone: "8.3", grey: .half, endsHealth: chiara.health?.ends)
-        try formulas.recordService(proposal, for: chiara)
-        #expect(clients.client(id: "chiara")?.tone == "8.3")
+        let ids = PosaRecordIDs()
+        let outcome = try await formulas.recordServiceAndStartPosa(proposal, for: chiara, ids: ids, startedAt: start)
+        #expect(outcome == .saved)
+        #expect(clients.client(id: "chiara")?.tone == "9.03", "All'avvio della posa il tono della scheda non cambia")
         #expect(clients.client(id: "chiara")?.hadServiceToday() == true)
         #expect(store.recordedFormulas == [proposal.formula])
-        #expect(store.services["chiara"]?.first?.colors == ["8.3", "8.0"])
-        #expect(clients.toast?.text == "Formula salvata nella scheda di Chiara.")
+        let record = try #require(store.services["chiara"]?.first)
+        #expect(record.id == ids.serviceID)
+        #expect(record.colors == ["8.3", "8.0"])
+        #expect(record.colorGrams == [20, 20], "Nello storico i grammi della formula")
+        #expect(record.oxidantGrams == 60)
+        let timers = try #require(store.timerStore?.timers)
+        #expect(timers.map(\.id) == [ids.timerID])
+        #expect(timers.first?.clientID == "chiara")
+        #expect(timers.first?.label == proposal.formula.summary)
+        #expect(timers.first?.startedAt == start)
+        #expect(proposal.minutes == 40)
+        #expect(timers.first?.totalSeconds == 40 * 60)
+        #expect(clients.toast?.text == "Formula salvata nella scheda di Chiara. Posa avviata: 40 min.")
     }
 
-    @Test func serverRefusalIsShown() throws {
+    @Test func aRefusalSavesNothingAndTheRetryCreatesNoDuplicates() async throws {
         let (clients, formulas, store) = makeModels()
-        store.rejection = .permissionDenied
         let giulia = try #require(clients.client(id: "giulia"))
-        try formulas.recordService(FormulaProposal(baseTone: "6.3", targetTone: "6.3", grey: .none, endsHealth: nil), for: giulia)
-        // L'avviso di rifiuto arriva prima di quello di conferma e viene sostituito:
-        // in produzione il rifiuto arriva dopo, dal server.
+        let historyBefore = store.services["giulia"]?.count ?? 0
+        let proposal = FormulaProposal(baseTone: "6.3", targetTone: "6.3", grey: .none, endsHealth: nil)
+        let ids = PosaRecordIDs()
+
+        store.rejection = .permissionDenied
+        await #expect(throws: DataError.permissionDenied) {
+            try await formulas.recordServiceAndStartPosa(proposal, for: giulia, ids: ids, startedAt: start)
+        }
         #expect(store.recordedFormulas.isEmpty)
+        #expect(store.services["giulia"]?.count == historyBefore)
+        #expect(store.timerStore?.timers.isEmpty == true, "Rifiutato tutto insieme: nessun timer")
+        #expect(clients.client(id: "giulia")?.lastServiceAt == giulia.lastServiceAt)
+
+        store.rejection = nil
+        let outcome = try await formulas.recordServiceAndStartPosa(proposal, for: giulia, ids: ids, startedAt: start)
+        #expect(outcome == .saved)
+        #expect(store.services["giulia"]?.count == historyBefore + 1)
+        #expect(store.timerStore?.timers.map(\.id) == [ids.timerID])
+    }
+
+    @Test func sendingTheSameCodesAgainCreatesNoDuplicates() async throws {
+        let (clients, formulas, store) = makeModels()
+        let elena = try #require(clients.client(id: "elena"))
+        let historyBefore = store.services["elena"]?.count ?? 0
+        let proposal = FormulaProposal(baseTone: elena.tone, targetTone: "6.0", grey: .none, endsHealth: nil)
+        let ids = PosaRecordIDs()
+        _ = try await formulas.recordServiceAndStartPosa(proposal, for: elena, ids: ids, startedAt: start)
+        await #expect(throws: DataError.permissionDenied) {
+            try await formulas.recordServiceAndStartPosa(proposal, for: elena, ids: ids, startedAt: start)
+        }
+        #expect(store.services["elena"]?.count == historyBefore + 1)
+        #expect(store.timerStore?.timers.count == 1)
+    }
+
+    @Test func withoutNetworkThePosaStartsAndTheFormulaFollows() async throws {
+        let (clients, formulas, store) = makeModels()
+        store.isOffline = true
+        let sofia = try #require(clients.client(id: "sofia"))
+        let proposal = FormulaProposal(baseTone: sofia.tone, targetTone: "5.0", grey: .none, endsHealth: nil)
+        let outcome = try await formulas.recordServiceAndStartPosa(
+            proposal, for: sofia, ids: PosaRecordIDs(), startedAt: start, waitingAtMost: .milliseconds(50)
+        )
+        let pending = "Posa avviata: 30 min. La formula entra nella scheda di Sofia appena c'è connessione."
+        #expect(outcome == .pending)
+        #expect(store.timerStore?.timers.count == 1, "Il timer parte subito anche senza rete")
+        #expect(clients.toast?.text == pending)
+
+        store.reconnect()
+        #expect(store.services["sofia"]?.count == 1)
+        #expect(store.timerStore?.timers.count == 1)
+        #expect(clients.toast?.text == pending, "La conferma che arriva dopo non mostra altri avvisi")
+    }
+
+    @Test func aLateRefusalIsShownAndUndoesEverything() async throws {
+        let (clients, formulas, store) = makeModels()
+        store.isOffline = true
+        let sofia = try #require(clients.client(id: "sofia"))
+        let proposal = FormulaProposal(baseTone: sofia.tone, targetTone: "5.0", grey: .none, endsHealth: nil)
+        _ = try await formulas.recordServiceAndStartPosa(
+            proposal, for: sofia, ids: PosaRecordIDs(), startedAt: start, waitingAtMost: .milliseconds(50)
+        )
+
+        store.rejection = .permissionDenied
+        store.reconnect()
+        #expect(clients.toast?.text == "Formula e posa di Sofia non salvate. Non hai il permesso per questa operazione.")
+        #expect(store.services["sofia"]?.isEmpty ?? true)
+        #expect(store.timerStore?.timers.isEmpty == true)
+        #expect(clients.client(id: "sofia")?.lastServiceAt == nil)
+        #expect(store.recordedFormulas.isEmpty)
+    }
+
+    @Test func invalidCodesAreRefusedBeforeWriting() async throws {
+        let (clients, formulas, store) = makeModels()
+        let giulia = try #require(clients.client(id: "giulia"))
+        let proposal = FormulaProposal(baseTone: "6.3", targetTone: "6.3", grey: .none, endsHealth: nil)
+        await #expect(throws: DataError.invalidData) {
+            try await formulas.recordServiceAndStartPosa(
+                proposal, for: giulia, ids: PosaRecordIDs(serviceID: "a/b", timerID: "t1"), startedAt: start
+            )
+        }
+        #expect(store.recordedFormulas.isEmpty)
+        #expect(store.timerStore?.timers.isEmpty == true)
+    }
+
+    @Test func posaCodesAreRandomAndSafe() {
+        let first = PosaRecordIDs()
+        let second = PosaRecordIDs()
+        #expect(first.areValid && second.areValid)
+        #expect(first.serviceID.count == 20)
+        #expect(first != second)
+        #expect(first.serviceID != first.timerID)
+        #expect(!PosaRecordIDs(serviceID: "", timerID: "t1").areValid)
+        #expect(!PosaRecordIDs(serviceID: "a/b", timerID: "t1").areValid)
     }
 }

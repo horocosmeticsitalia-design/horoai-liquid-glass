@@ -136,3 +136,23 @@ struct ClientsModelTests {
         #expect(client.initials == "LS")
     }
 }
+
+struct ServiceRecordTests {
+    private func record(_ colors: [String], grams: [Int?] = [], oxidantGrams: Int? = nil) -> ServiceRecord {
+        ServiceRecord(
+            id: "s", type: .color, date: .now, colors: colors, colorGrams: grams,
+            oxidantVol: 20, oxidantGrams: oxidantGrams, minutes: 30, outcome: nil, notes: nil
+        )
+    }
+
+    @Test func showsTheRecordedGrams() {
+        #expect(record(["6.3", "6.0"], grams: [20, 20], oxidantGrams: 60).formulaSummary == "6.3 (20 g) + 6.0 (20 g) · 20 vol (60 g)")
+    }
+
+    @Test func neverInventsMissingGrams() {
+        #expect(record(["6.3", "6.0"]).formulaSummary == "6.3 + 6.0 · 20 vol", "Servizi vecchi: solo i toni")
+        #expect(record(["6.3", "6.0"], grams: [20, nil]).formulaSummary == "6.3 (20 g) + 6.0 · 20 vol")
+        #expect(record(["6.3"], oxidantGrams: 60).formulaSummary == "6.3 · 20 vol (60 g)")
+        #expect(record([]).formulaSummary == "20 vol")
+    }
+}

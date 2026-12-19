@@ -10,6 +10,11 @@ final class FakeClientStore: ClientStore, FormulaStore {
     /// Ultime formule registrate, per i test.
     private(set) var recordedFormulas: [Formula] = []
     var rejection: DataError?
+    /// Timer finti della stessa sessione: la posa avviata dalla formula compare tra quelli in corso.
+    var timerStore: FakeTimerStore?
+    /// Senza rete: le scritture restano sul telefono e la risposta del server arriva con `reconnect()`.
+    var isOffline = false
+    private var waitingAnswers: [() -> Void] = []
     private var listeners: [UUID: @MainActor @Sendable (Result<[Client], DataError>) -> Void] = [:]
     private var recipeListeners: [UUID: @MainActor @Sendable (Result<[Recipe], DataError>) -> Void] = [:]
     private var nextID = 1
@@ -144,33 +149,79 @@ final class FakeClientStore: ClientStore, FormulaStore {
         return id
     }
 
-    func recordService(
+    func recordServiceAndStartPosa(
         _ formula: Formula,
         type: ServiceType,
         clientID: String,
-        newTone: String,
+        posa: PosaStart,
+        ids: PosaRecordIDs,
         salonID: String,
         createdBy uid: String,
-        onRejected: @escaping @MainActor @Sendable (DataError) -> Void
-    ) throws(DataError) -> String {
-        guard formula.isValid, HairTone.isValidCode(newTone) else { throw .invalidData }
-        if let rejection {
-            onRejected(rejection)
-            return "rejected"
+        onResult: @escaping @MainActor @Sendable (Result<Void, DataError>) -> Void
+    ) throws(DataError) {
+        guard
+            formula.isValid,
+            ids.areValid,
+            let label = PosaTimer.normalizedLabel(posa.label),
+            PosaTimer.secondsRange.contains(posa.seconds)
+        else { throw .invalidData }
+        // Come le regole del database: un servizio già scritto non si riscrive da capo.
+        if services[clientID]?.contains(where: { $0.id == ids.serviceID }) == true {
+            onResult(.failure(.permissionDenied))
+            return
         }
-        let id = "service-\(nextID)"
-        nextID += 1
+        if let rejection, !isOffline {
+            onResult(.failure(rejection))
+            return
+        }
+        // Come la copia sul telefono: tutto compare subito, poi arriva la risposta del server.
+        let previousLastService = clients.first { $0.id == clientID }?.lastServiceAt
         recordedFormulas.append(formula)
         services[clientID, default: []].insert(ServiceRecord(
-            id: id, type: type, date: .now, colors: formula.colors.map(\.tone),
-            oxidantVol: formula.oxidantVol, minutes: formula.minutes, outcome: nil, notes: nil
+            id: ids.serviceID, type: type, date: .now,
+            colors: formula.colors.map(\.tone), colorGrams: formula.colors.map(\.grams),
+            oxidantVol: formula.oxidantVol, oxidantGrams: formula.oxidantGrams,
+            minutes: formula.minutes, outcome: nil, notes: nil
         ), at: 0)
-        if let index = clients.firstIndex(where: { $0.id == clientID }) {
-            clients[index].tone = newTone
-            clients[index].lastServiceAt = .now
-            notify()
+        setLastService(.now, clientID: clientID)
+        timerStore?.insert(PosaTimer(
+            id: ids.timerID, label: label, clientID: clientID, totalSeconds: posa.seconds,
+            startedAt: posa.startedAt, pausedAt: nil, remainingSecondsWhenPaused: nil, createdBy: uid
+        ))
+        let answer: () -> Void = { [weak self] in
+            guard let self else { return }
+            guard let rejection = self.rejection else {
+                onResult(.success(()))
+                return
+            }
+            // Rifiuto: il server annulla tutto insieme.
+            if let index = self.recordedFormulas.lastIndex(of: formula) {
+                self.recordedFormulas.remove(at: index)
+            }
+            self.services[clientID]?.removeAll { $0.id == ids.serviceID }
+            self.setLastService(previousLastService, clientID: clientID)
+            self.timerStore?.discard(timerID: ids.timerID)
+            onResult(.failure(rejection))
         }
-        return id
+        if isOffline {
+            waitingAnswers.append(answer)
+        } else {
+            answer()
+        }
+    }
+
+    /// Torna la rete: arrivano le risposte del server rimaste in attesa.
+    func reconnect() {
+        isOffline = false
+        let answers = waitingAnswers
+        waitingAnswers = []
+        answers.forEach { $0() }
+    }
+
+    private func setLastService(_ date: Date?, clientID: String) {
+        guard let index = clients.firstIndex(where: { $0.id == clientID }) else { return }
+        clients[index].lastServiceAt = date
+        notify()
     }
 
     private var sortedRecipes: [Recipe] {

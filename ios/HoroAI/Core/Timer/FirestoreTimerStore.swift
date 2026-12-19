@@ -42,14 +42,7 @@ final class FirestoreTimerStore: TimerStore {
         guard let label = PosaTimer.normalizedLabel(label), PosaTimer.secondsRange.contains(seconds) else {
             throw .invalidData
         }
-        var fields: [String: Any] = [
-            "label": label,
-            "totalSeconds": seconds,
-            "startedAt": Timestamp(date: startedAt),
-            "createdBy": uid,
-            "createdAt": FieldValue.serverTimestamp(),
-        ]
-        if let clientID { fields["clientId"] = clientID }
+        let fields = Self.newTimerFields(label: label, seconds: seconds, clientID: clientID, startedAt: startedAt, createdBy: uid)
         let ref = timers(salonID).document()
         ref.setData(fields) { error in
             guard let error else { return }
@@ -86,6 +79,26 @@ final class FirestoreTimerStore: TimerStore {
             let mapped = FirestoreErrors.map(error)
             MainActor.assumeIsolated { onRejected(mapped) }
         }
+    }
+
+    /// Campi di un timer nuovo, come li accettano le regole.
+    /// Li usa anche la formula, che avvia la posa insieme al servizio.
+    static func newTimerFields(
+        label: String,
+        seconds: Int,
+        clientID: String?,
+        startedAt: Date,
+        createdBy uid: String
+    ) -> [String: Any] {
+        var fields: [String: Any] = [
+            "label": label,
+            "totalSeconds": seconds,
+            "startedAt": Timestamp(date: startedAt),
+            "createdBy": uid,
+            "createdAt": FieldValue.serverTimestamp(),
+        ]
+        if let clientID { fields["clientId"] = clientID }
+        return fields
     }
 
     nonisolated private static func timer(_ document: QueryDocumentSnapshot) -> PosaTimer? {

@@ -20,6 +20,10 @@ struct CreateFormulaView: View {
     @State private var isNamingRecipe = false
     @State private var recipeName = ""
     @State private var saveError: String?
+    /// Vero mentre "Avvia posa" aspetta il server: i pulsanti restano spenti, niente doppio invio.
+    @State private var isSaving = false
+    /// Codici del servizio e del timer: gli stessi per ogni tentativo fatto da questa schermata.
+    @State private var posaIDs = PosaRecordIDs()
 
     enum Step: Int, CaseIterable {
         case client
@@ -117,6 +121,7 @@ struct CreateFormulaView: View {
             .foregroundStyle(HoroColor.ink)
             .frame(width: HoroSize.touchMin, height: HoroSize.touchMin)
             .glassEffect(.regular.interactive(), in: .circle)
+            .disabled(isSaving)
 
             Spacer()
             StepDots(current: step.rawValue, count: Step.allCases.count)
@@ -265,6 +270,9 @@ struct CreateFormulaView: View {
                         .buttonStyle(.horoGold)
                         .accessibilityHint("Salva la formula nella scheda e avvia il timer")
                 }
+                // Mentre si salva i pulsanti restano spenti: un secondo tocco non salva di nuovo.
+                .disabled(isSaving)
+                .opacity(isSaving ? 0.5 : 1)
             } else {
                 Button("Avanti") {
                     if let next = Step(rawValue: step.rawValue + 1) { move(to: next) }
@@ -288,17 +296,24 @@ struct CreateFormulaView: View {
         }
     }
 
-    /// Salva la formula nella scheda e fa partire il timer della posa.
+    /// Salva la formula nella scheda e fa partire il timer della posa, in un'unica scrittura.
+    /// Se il server rifiuta si resta qui con l'errore: riprovando si usano gli stessi codici,
+    /// quindi niente doppioni. Il tono della cliente non cambia.
     private func saveAndStartPosa() {
-        guard let proposal, let client else { return }
-        do throws(DataError) {
-            try formulas.recordService(proposal, for: client)
-            try timers.startPosa(label: proposal.formula.summary, minutes: proposal.minutes, clientID: client.id)
-            clients.toast = Toast(text: String(localized: "Formula salvata nella scheda di \(client.firstName). Posa avviata: \(proposal.minutes) min."))
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            dismiss()
-        } catch {
-            saveError = error.message
+        guard !isSaving, let proposal, let client else { return }
+        isSaving = true
+        saveError = nil
+        let startedAt = timers.clock()
+        Task {
+            do throws(DataError) {
+                _ = try await formulas.recordServiceAndStartPosa(proposal, for: client, ids: posaIDs, startedAt: startedAt)
+                timers.askForNotificationsAfterStart()
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                dismiss()
+            } catch {
+                saveError = String(localized: "Formula non salvata e posa non avviata. \(error.message)")
+                isSaving = false
+            }
         }
     }
 
