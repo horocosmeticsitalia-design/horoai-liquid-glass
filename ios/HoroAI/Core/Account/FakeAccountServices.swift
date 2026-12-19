@@ -148,12 +148,14 @@ enum UITestSession {
             let store = FakeClientStore()
             let privacy = FakePrivacyService()
             privacy.onDeleteClient = { [weak store] id in store?.removeClient(id: id) }
+            let timerStore = FakeTimerStore(timers: (screen == "today" || screen?.hasPrefix("timers") == true) ? FakeTimerStore.sampleTimers : [])
+            store.timerStore = timerStore
             return AppSession(
                 auth: FakeAuthService(user: user),
                 salons: FakeSalonService(salons: ["uid-demo": "salon-demo"]),
                 clientStore: store,
                 formulaStore: store,
-                timerStore: FakeTimerStore(timers: (screen == "today" || screen?.hasPrefix("timers") == true) ? FakeTimerStore.sampleTimers : []),
+                timerStore: timerStore,
                 posaNotifier: FakePosaNotifier(),
                 assistant: FakeAssistantService(),
                 privacy: privacy,
@@ -225,12 +227,14 @@ extension AppSession {
             ? AccountUser(uid: "uid-demo", email: "giulia@example.com", displayName: "Giulia", isEmailVerified: true)
             : nil
         let store = FakeClientStore()
+        let timerStore = FakeTimerStore(timers: FakeTimerStore.sampleTimers)
+        store.timerStore = timerStore
         return AppSession(
             auth: FakeAuthService(user: user),
             salons: FakeSalonService(),
             clientStore: store,
             formulaStore: store,
-            timerStore: FakeTimerStore(timers: FakeTimerStore.sampleTimers),
+            timerStore: timerStore,
             posaNotifier: FakePosaNotifier(),
             assistant: FakeAssistantService(),
             privacy: FakePrivacyService(),

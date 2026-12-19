@@ -67,6 +67,19 @@ final class FakeTimerStore: TimerStore {
         notify()
     }
 
+    /// Come il database quando la formula avvia la posa: il timer arriva con il suo codice.
+    func insert(_ timer: PosaTimer) {
+        timers.removeAll { $0.id == timer.id }
+        timers.append(timer)
+        notify()
+    }
+
+    /// Come il database quando annulla una scrittura rifiutata.
+    func discard(timerID: String) {
+        timers.removeAll { $0.id == timerID }
+        notify()
+    }
+
     private func notify() {
         for listener in listeners.values {
             listener(.success(timers))

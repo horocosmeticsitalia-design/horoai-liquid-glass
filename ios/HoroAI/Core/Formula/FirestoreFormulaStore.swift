@@ -54,18 +54,23 @@ final class FirestoreFormulaStore: FormulaStore {
         return ref.documentID
     }
 
-    func recordService(
+    func recordServiceAndStartPosa(
         _ formula: Formula,
         type: ServiceType,
         clientID: String,
-        newTone: String,
+        posa: PosaStart,
+        ids: PosaRecordIDs,
         salonID: String,
         createdBy uid: String,
-        onRejected: @escaping @MainActor @Sendable (DataError) -> Void
-    ) throws(DataError) -> String {
-        guard formula.isValid, HairTone.isValidCode(newTone) else { throw .invalidData }
+        onResult: @escaping @MainActor @Sendable (Result<Void, DataError>) -> Void
+    ) throws(DataError) {
+        guard
+            formula.isValid,
+            ids.areValid,
+            let label = PosaTimer.normalizedLabel(posa.label),
+            PosaTimer.secondsRange.contains(posa.seconds)
+        else { throw .invalidData }
         let client = salon(salonID).collection("clients").document(clientID)
-        let service = client.collection("services").document()
         let batch = db.batch()
         batch.setData([
             "type": type.rawValue,
@@ -74,18 +79,22 @@ final class FirestoreFormulaStore: FormulaStore {
             "formula": Self.encode(formula),
             "createdBy": uid,
             "createdAt": FieldValue.serverTimestamp(),
-        ], forDocument: service)
+        ], forDocument: client.collection("services").document(ids.serviceID))
+        // Il tono della scheda resta com'è: all'avvio il risultato non è ancora confermato.
         batch.updateData([
-            "tone": newTone,
             "lastServiceAt": FieldValue.serverTimestamp(),
             "updatedAt": FieldValue.serverTimestamp(),
         ], forDocument: client)
+        batch.setData(
+            FirestoreTimerStore.newTimerFields(
+                label: label, seconds: posa.seconds, clientID: clientID, startedAt: posa.startedAt, createdBy: uid
+            ),
+            forDocument: salon(salonID).collection("timers").document(ids.timerID)
+        )
         batch.commit { error in
-            guard let error else { return }
-            let mapped = FirestoreErrors.map(error)
-            MainActor.assumeIsolated { onRejected(mapped) }
+            let result: Result<Void, DataError> = error.map { .failure(FirestoreErrors.map($0)) } ?? .success(())
+            MainActor.assumeIsolated { onResult(result) }
         }
-        return service.documentID
     }
 
     // MARK: Conversione
