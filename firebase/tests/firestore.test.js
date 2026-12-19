@@ -387,6 +387,82 @@ describe('Ricette e timer', () => {
   });
 });
 
+describe('Avvio della posa dalla formula', () => {
+  // L'app salva in un'unica scrittura il servizio nello storico, l'ultimo servizio sulla scheda
+  // e il timer della posa. I codici dei documenti li sceglie l'app: se riprova, usa gli stessi.
+  // Il tono della scheda non si tocca: all'avvio il risultato non è ancora confermato.
+  const serviceId = 'Kx7Qp2Lm9Rt4Vb8Nc1Zd';
+  const timerId = 'Hw3Ys6Fj0Ug5Ea2Pk8Tn';
+  const serviceRef = (db) => doc(db, 'salons/salonA/clients/c1/services', serviceId);
+  const timerRef = (db) => doc(db, 'salons/salonA/timers', timerId);
+  const serviceFields = (uid) => ({
+    type: 'colore', salonId: 'salonA', date: serverTimestamp(), formula: validFormula(),
+    createdBy: uid, createdAt: serverTimestamp(),
+  });
+  const timerFields = (uid, extra = {}) => ({
+    label: '6.3 · 20 vol', totalSeconds: 1800, startedAt: Timestamp.now(), clientId: 'c1',
+    createdBy: uid, createdAt: serverTimestamp(), ...extra,
+  });
+
+  function startPosa(db, uid, timerExtra = {}) {
+    const batch = writeBatch(db);
+    batch.set(serviceRef(db), serviceFields(uid));
+    batch.update(doc(db, 'salons/salonA/clients/c1'), { lastServiceAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(timerRef(db), timerFields(uid, timerExtra));
+    return batch.commit();
+  }
+
+  test('storico, ultimo servizio e timer si salvano insieme, e il tono resta com\'è', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    await assertSucceeds(startPosa(db, 'carla'));
+
+    const client = (await getDoc(doc(db, 'salons/salonA/clients/c1'))).data();
+    if (client.tone !== '6.3') throw new Error(`il tono è cambiato in ${client.tone}`);
+    if (!client.lastServiceAt) throw new Error('ultimo servizio non salvato');
+    const service = (await getDoc(serviceRef(db))).data();
+    if (service?.formula.colors[0].grams !== 40) throw new Error('grammi non salvati nello storico');
+    const timer = (await getDoc(timerRef(db))).data();
+    if (timer?.clientId !== 'c1') throw new Error('timer non collegato alla cliente');
+  });
+
+  test('riprovare con gli stessi codici non crea doppioni e non sovrascrive', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    await assertSucceeds(startPosa(db, 'carla'));
+    await assertFails(startPosa(db, 'carla'));
+    // Nemmeno una parte da sola sovrascrive quella già salvata.
+    await assertFails(setDoc(serviceRef(db), serviceFields('carla')));
+    await assertFails(setDoc(timerRef(db), timerFields('carla')));
+
+    const services = await getDocs(collection(db, 'salons/salonA/clients/c1/services'));
+    const timers = await getDocs(collection(db, 'salons/salonA/timers'));
+    if (services.size !== 1 || timers.size !== 1) {
+      throw new Error(`attesi 1 servizio e 1 timer, trovati ${services.size} e ${timers.size}`);
+    }
+  });
+
+  test('se una parte non è valida non si salva niente', async () => {
+    await seedSalon(env);
+    const db = verified(env, 'carla').firestore();
+    await assertFails(startPosa(db, 'carla', { totalSeconds: 99999 }));
+    await assertFails(startPosa(db, 'carla', { clientId: 'inventata' }));
+
+    const service = await getDoc(serviceRef(db));
+    const timer = await getDoc(timerRef(db));
+    const client = (await getDoc(doc(db, 'salons/salonA/clients/c1'))).data();
+    if (service.exists() || timer.exists() || client.lastServiceAt) {
+      throw new Error('una scrittura rifiutata ha lasciato dati a metà');
+    }
+  });
+
+  test('chi non è del salone non avvia una posa sulle sue clienti', async () => {
+    await seedSalon(env);
+    await seedSalon(env, { salonId: 'salonB', owner: 'bob', staff: null, client: null });
+    await assertFails(startPosa(verified(env, 'bob').firestore(), 'bob'));
+  });
+});
+
 describe('Profilo utente', () => {
   test('ognuno legge e scrive solo il proprio profilo', async () => {
     const alice = verified(env, 'alice').firestore();
