@@ -195,16 +195,26 @@ final class FirestoreClientStore: ClientStore {
             let date = (data["date"] as? Timestamp)?.dateValue(),
             let formula = data["formula"] as? [String: Any]
         else { return nil }
-        let colors = (formula["colors"] as? [Any] ?? []).compactMap { item -> String? in
-            if let tone = item as? String { return tone }
-            return (item as? [String: Any])?["tone"] as? String
+        // Grammi solo se il servizio li ha salvati: i servizi vecchi hanno il solo tono.
+        var colors: [String] = []
+        var colorGrams: [Int?] = []
+        for item in formula["colors"] as? [Any] ?? [] {
+            if let tone = item as? String {
+                colors.append(tone)
+                colorGrams.append(nil)
+            } else if let portion = item as? [String: Any], let tone = portion["tone"] as? String {
+                colors.append(tone)
+                colorGrams.append(portion["grams"] as? Int)
+            }
         }
         return ServiceRecord(
             id: document.documentID,
             type: type,
             date: date,
             colors: colors,
+            colorGrams: colorGrams,
             oxidantVol: formula["oxidantVol"] as? Int ?? 0,
+            oxidantGrams: formula["oxidantGrams"] as? Int,
             minutes: formula["minutes"] as? Int ?? 0,
             outcome: data["outcome"] as? String,
             notes: data["notes"] as? String

@@ -131,15 +131,26 @@ struct ServiceRecord: Identifiable, Equatable, Sendable {
     var type: ServiceType
     var date: Date
     var colors: [String]
+    /// Grammi di ogni colore, nello stesso ordine di `colors`, come sono stati registrati.
+    /// Vuoto, o nil per un colore, quando lo storico non li ha (servizi vecchi): mai stimati.
+    var colorGrams: [Int?] = []
     var oxidantVol: Int
+    /// Grammi di ossidante registrati, se ci sono.
+    var oxidantGrams: Int?
     var minutes: Int
     var outcome: String?
     var notes: String?
 
-    /// Riga della formula: "6.3 + 6.0 · 20 vol".
+    /// Riga della formula con i grammi registrati: "6.3 (20 g) + 6.0 (20 g) · 20 vol (60 g)".
+    /// Dove i grammi mancano compare solo il resto: "6.3 + 6.0 · 20 vol".
     var formulaSummary: String {
-        let tones = colors.joined(separator: " + ")
-        return tones.isEmpty ? "\(oxidantVol) vol" : "\(tones) · \(oxidantVol) vol"
+        let tones = colors.enumerated().map { index, tone in
+            guard index < colorGrams.count, let grams = colorGrams[index] else { return tone }
+            return "\(tone) (\(grams) g)"
+        }
+        .joined(separator: " + ")
+        let oxidant = oxidantGrams.map { "\(oxidantVol) vol (\($0) g)" } ?? "\(oxidantVol) vol"
+        return tones.isEmpty ? oxidant : "\(tones) · \(oxidant)"
     }
 }
 
